@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Lev Vygotskij e l'approccio socioculturale</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Lev Vygotskij e l'approccio socioculturale</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Profilo e metodo",
+  "q": "In che anni visse Lev Semënovič Vygotskij?",
+  "opts": [
+   "1896-1934",
+   "1896-1980",
+   "1915-2016",
+   "1904-1990"
+  ],
+  "exp": "Vygotskij nasce a Orša nel 1896, lo stesso anno di Piaget, e muore di tubercolosi nel 1934. Piaget visse fino al 1980; Bruner dal 1915 al 2016; Skinner dal 1904 al 1990."
+ },
+ {
+  "tag": "Profilo e metodo",
+  "q": "Perché il pensiero di Vygotskij si diffuse tardi in Occidente?",
+  "opts": [
+   "Le sue opere furono ostacolate dal regime e alcune restarono inedite a lungo",
+   "Scrisse soltanto in tedesco e le traduzioni arrivarono molti anni dopo la sua morte",
+   "Pubblicò le sue opere principali soltanto negli ultimi anni di vita",
+   "Rifiutò di pubblicare i suoi studi finché non fossero completi"
+  ],
+  "exp": "Le opere di Vygotskij furono ostacolate dal regime staliniano e restarono difficili da reperire; alcune rimasero inedite fino agli anni Ottanta. Fino alla metà del Novecento l'Occidente guardava quasi solo a Piaget."
+ },
+ {
+  "tag": "Profilo e metodo",
+  "q": "Quale dominio dell'analisi genetica di Vygotskij studia lo sviluppo del singolo individuo nel corso della vita?",
+  "opts": [
+   "Ontogenetico",
+   "Filogenetico",
+   "Microgenetico",
+   "Storico-culturale"
+  ],
+  "exp": "L'analisi genetica ha quattro domini: filogenetico (la specie), storico-culturale (l'umanità e i suoi strumenti), ontogenetico (il singolo nel corso della vita), microgenetico (un singolo processo in brevi intervalli di tempo)."
+ },
+ {
+  "tag": "Profilo e metodo",
+  "q": "Che cosa distingue il costruttivismo di Vygotskij da quello di Piaget?",
+  "opts": [
+   "Il bambino costruisce la conoscenza nell'ambiente sociale e culturale",
+   "Il bambino costruisce la conoscenza interagendo da solo con l'ambiente fisico",
+   "Il bambino riceve la conoscenza già formata dagli adulti, senza costruirla",
+   "Il bambino costruisce la conoscenza solo dopo aver imparato a leggere"
+  ],
+  "exp": "Per entrambi il bambino costruisce attivamente la conoscenza. Per Piaget interagisce soprattutto da solo con l'ambiente fisico; per Vygotskij dentro un ambiente sociale e culturale, ereditando gli strumenti delle generazioni precedenti."
+ },
+ {
+  "tag": "Profilo e metodo",
+  "q": "Come avviene lo sviluppo, secondo Vygotskij, tra età stabili ed età critiche?",
+  "opts": [
+   "Le età stabili accumulano piccoli cambiamenti che producono crisi di passaggio",
+   "Le età critiche sono malattie dello sviluppo che il bambino deve evitare a ogni costo",
+   "Le età stabili coincidono con gli stadi di Piaget e non cambiano mai nel tempo",
+   "Le età critiche si presentano solo in adolescenza, una volta sola"
+  ],
+  "exp": "Nelle età stabili i cambiamenti sono minimi, ma accumulandosi creano età critiche che permettono il passaggio allo stadio successivo. Le crisi superate bene garantiscono uno sviluppo corretto."
+ },
+ {
+  "tag": "Funzioni superiori e mediazione",
+  "q": "Che cosa afferma la legge generale dello sviluppo psicologico di Vygotskij?",
+  "opts": [
+   "Ogni funzione superiore compare prima sul piano sociale, poi su quello individuale",
+   "Ogni funzione superiore compare prima sul piano individuale, poi su quello sociale e collettivo",
+   "Le funzioni superiori sono innate e maturano con il sistema nervoso",
+   "Le funzioni superiori si sviluppano senza bisogno di interiorizzazione"
+  ],
+  "exp": "Ogni funzione compare due volte: prima tra le persone (interpsichica, eteroregolazione), poi nel bambino (intrapsichica, autoregolazione). Il passaggio è l'interiorizzazione."
+ },
+ {
+  "tag": "Funzioni superiori e mediazione",
+  "q": "Quale di queste è una funzione psichica superiore, per Vygotskij?",
+  "opts": [
+   "La memoria logica e volontaria",
+   "Il riflesso di suzione",
+   "La percezione del dolore",
+   "Il battito cardiaco"
+  ],
+  "exp": "Le funzioni elementari hanno base biologica. Le funzioni superiori (ragionamento, pianificazione, memoria logica e volontaria, comprensione) nascono nell'interazione sociale e poi si interiorizzano."
+ },
+ {
+  "tag": "Funzioni superiori e mediazione",
+  "q": "Che differenza c'è tra strumenti materiali e segni (strumenti psicologici)?",
+  "opts": [
+   "I materiali agiscono sull'ambiente; i segni organizzano l'attività mentale",
+   "I materiali organizzano la mente; i segni modificano l'ambiente esterno",
+   "I materiali sono naturali; i segni sono costruiti dalla tecnologia",
+   "I materiali si usano a scuola; i segni si usano nella vita di tutti i giorni"
+  ],
+  "exp": "Gli strumenti materiali, rivolti all'esterno, modificano l'ambiente. I segni (scrittura, calcolo e soprattutto linguaggio) sono rivolti all'interno e organizzano l'attività mentale. Insieme plasmano la mente."
+ },
+ {
+  "tag": "Funzioni superiori e mediazione",
+  "q": "Come si chiamano, per Vygotskij, gli strumenti e i segni che una società tramanda per adattarsi alla realtà?",
+  "opts": [
+   "Artefatti culturali",
+   "Amplificatori sensoriali",
+   "Rinforzi secondari",
+   "Schemi d'azione"
+  ],
+  "exp": "Gli artefatti culturali (strumenti materiali e psicologici) passano di generazione in generazione: i bambini non partono da zero, ma ereditano le acquisizioni delle generazioni precedenti."
+ },
+ {
+  "tag": "Linguaggio e pensiero",
+  "q": "Che rapporto c'è tra linguaggio e pensiero per Vygotskij?",
+  "opts": [
+   "Hanno origini distinte, poi si integrano e si influenzano a vicenda",
+   "Il linguaggio dipende dal pensiero ed è un sottosistema della funzione simbolica",
+   "Il pensiero nasce dal linguaggio ed è identico al linguaggio interiore",
+   "Sono indipendenti e non si influenzano in alcun momento dello sviluppo"
+  ],
+  "exp": "Per Vygotskij linguaggio e pensiero hanno radici diverse; poi si integrano. Per Piaget invece il linguaggio dipende dal pensiero ed è una parte della capacità simbolica."
+ },
+ {
+  "tag": "Linguaggio e pensiero",
+  "q": "Qual è la sequenza dello sviluppo del linguaggio per Vygotskij?",
+  "opts": [
+   "Sociale, egocentrico, interiore",
+   "Egocentrico, sociale, interiore",
+   "Autistico, egocentrico, sociale",
+   "Interiore, egocentrico, sociale"
+  ],
+  "exp": "Il linguaggio nasce sociale e comunicativo, passa per la fase egocentrica (pensare ad alta voce per guidare l'azione) e si interiorizza come linguaggio interiore. Autistico, egocentrico, sociale è la sequenza di Piaget."
+ },
+ {
+  "tag": "Linguaggio e pensiero",
+  "q": "A che cosa serve il linguaggio egocentrico, per Vygotskij?",
+  "opts": [
+   "A guidare e pianificare l'azione davanti alle difficoltà",
+   "A esprimere l'incapacità di vedere il punto di vista altrui",
+   "A ripetere in modo meccanico le parole degli adulti",
+   "A comunicare con i coetanei durante il gioco libero"
+  ],
+  "exp": "Tra i 3 e i 7 anni circa il bambino parla a sé stesso per regolare le azioni, soprattutto davanti a compiti difficili: è una funzione auto-regolativa, non un residuo di egocentrismo come per Piaget."
+ },
+ {
+  "tag": "Linguaggio e pensiero",
+  "q": "In quale opera del 1934 Vygotskij tratta il rapporto tra pensiero e linguaggio?",
+  "opts": [
+   "Pensiero e linguaggio",
+   "Storia dello sviluppo delle funzioni psichiche superiori",
+   "Psicologia pedagogica",
+   "Immaginazione e creatività nell'età infantile"
+  ],
+  "exp": "Pensiero e linguaggio esce nel 1934. Nel sesto capitolo Vygotskij discute il rapporto tra apprendimento e sviluppo e introduce la zona di sviluppo prossimale."
+ },
+ {
+  "tag": "Zona di sviluppo prossimale",
+  "q": "Che cos'è la zona di sviluppo prossimale?",
+  "opts": [
+   "La distanza tra ciò che il bambino fa da solo e ciò che fa con un aiuto esperto",
+   "Il livello di sviluppo che il bambino ha già raggiunto e che padroneggia da solo",
+   "Il periodo dell'infanzia in cui il cervello è più sensibile agli stimoli",
+   "La distanza fisica che il bambino mantiene dagli adulti che non conosce"
+  ],
+  "exp": "È lo scarto tra il livello reale (ciò che il bambino fa in autonomia) e il livello potenziale (ciò che fa con la guida di un adulto o di un pari più competente)."
+ },
+ {
+  "tag": "Zona di sviluppo prossimale",
+  "q": "Che cosa accade se un compito si colloca sopra la zona di sviluppo prossimale?",
+  "opts": [
+   "L'aiuto non basta a colmare il divario e il bambino fallisce",
+   "Il compito risulta ripetitivo e il bambino si annoia presto, senza imparare",
+   "Il bambino lo svolge da solo senza alcuno sforzo",
+   "Il bambino impara più in fretta che in ogni altra zona"
+  ],
+  "exp": "Sotto la ZSP l'attività è ripetitiva; sopra, anche con l'aiuto il bambino non ce la fa. L'istruzione è feconda dentro la ZSP, sulle funzioni in via di maturazione."
+ },
+ {
+  "tag": "Zona di sviluppo prossimale",
+  "q": "Due bambini con la stessa età mentale di 8 anni, aiutati, arrivano uno a compiti di 9 anni e l'altro di 12. Che cosa mostra l'esempio?",
+  "opts": [
+   "Che serve una valutazione dinamica del potenziale",
+   "Che il quoziente intellettivo dei due è identico",
+   "Che l'aiuto dell'adulto non cambia i risultati",
+   "Che il bambino più lento va bocciato"
+  ],
+  "exp": "Lo stesso livello attuale può nascondere potenziali diversi. La ZSP introduce una valutazione dinamica dell'intelligenza, che misura ciò che il bambino fa con aiuto."
+ },
+ {
+  "tag": "Zona di sviluppo prossimale",
+  "q": "Qual è la terza fase del progresso nella zona di sviluppo prossimale?",
+  "opts": [
+   "La prestazione automatizzata",
+   "La prestazione controllata dall'adulto",
+   "La prestazione guidata dal linguaggio egocentrico",
+   "La prestazione valutata dal gruppo"
+  ],
+  "exp": "Prima l'esperto gestisce il compito; poi il bambino si guida da solo con il linguaggio egocentrico; infine la prestazione è automatizzata e interiorizzata, senza supporto esterno."
+ },
+ {
+  "tag": "Zona di sviluppo prossimale",
+  "q": "Per Vygotskij, su che cosa deve lavorare l'educatore?",
+  "opts": [
+   "Sulle potenzialità del bambino",
+   "Sulla maturità già raggiunta",
+   "Sugli errori da correggere",
+   "Sulle doti ereditarie"
+  ],
+  "exp": "Per Piaget il lavoro pedagogico si adegua alla maturità cognitiva raggiunta; per Vygotskij l'educatore lavora sulle potenzialità, nella zona di sviluppo prossimale."
+ },
+ {
+  "tag": "Apprendimento e sviluppo",
+  "q": "Quale posizione su istruzione e sviluppo attribuisce Vygotskij a Thorndike?",
+  "opts": [
+   "Istruzione e sviluppo coincidono e procedono in parallelo",
+   "Lo sviluppo precede l'istruzione, che deve attenderlo",
+   "L'istruzione forma schemi generali e può precedere lo sviluppo",
+   "L'istruzione guida lo sviluppo agendo nella zona prossimale"
+  ],
+  "exp": "Per Thorndike sviluppo e istruzione coincidono: lo sviluppo è la somma di abilità specifiche apprese. Per Piaget lo sviluppo precede; per Koffka l'istruzione crea schemi generali; per Vygotskij l'istruzione guida lo sviluppo."
+ },
+ {
+  "tag": "Apprendimento e sviluppo",
+  "q": "Che merito riconosce Vygotskij a Koffka?",
+  "opts": [
+   "Aver capito che l'istruzione crea schemi generali e può precedere lo sviluppo",
+   "Aver dimostrato che lo sviluppo biologico precede sempre ogni forma di istruzione scolastica",
+   "Aver ridotto l'apprendimento a un insieme di risposte specifiche e isolate",
+   "Aver descritto con precisione gli stadi universali dello sviluppo cognitivo"
+  ],
+  "exp": "Koffka, della Gestalt, integra maturazione e apprendimento e vede che l'istruzione favorisce il transfer. Ma non spiega come: Vygotskij indica il meccanismo sociale nella ZSP."
+ },
+ {
+  "tag": "Apprendimento e sviluppo",
+  "q": "Quale critica muove Vygotskij al modello di Piaget su istruzione e sviluppo?",
+  "opts": [
+   "Un'istruzione che si limita a seguire lo sviluppo è inefficace",
+   "Un'istruzione che precede lo sviluppo crea danni al bambino",
+   "Un'istruzione fondata sulle interazioni sociali è troppo lenta",
+   "Un'istruzione centrata sulle abilità specifiche è più efficace"
+  ],
+  "exp": "Vygotskij rifiuta l'idea che l'insegnante debba attendere la maturazione spontanea: l'istruzione deve precedere lo sviluppo per guidarlo."
+ },
+ {
+  "tag": "Scaffolding e partecipazione guidata",
+  "q": "Come si comporta l'adulto nello scaffolding, secondo la regola dell'atteggiamento flessibile?",
+  "opts": [
+   "Aumenta l'aiuto se il bambino fatica e lo riduce quando migliora",
+   "Dà sempre la stessa quantità di aiuto, dall'inizio alla fine del compito assegnato",
+   "Dà aiuto solo quando il bambino lo chiede in modo esplicito",
+   "Ritira subito ogni aiuto per non creare dipendenza"
+  ],
+  "exp": "L'aiuto si calibra: cresce se il bambino procede a fatica, si riduce appena mostra padronanza, finché il bambino si assume la responsabilità del compito."
+ },
+ {
+  "tag": "Scaffolding e partecipazione guidata",
+  "q": "Durante un puzzle condiviso l'adulto dice: \"Iniziamo dagli angoli, poi facciamo i bordi\". Quale strategia usa?",
+  "opts": [
+   "Strutturare il compito in sequenze",
+   "Controllare la frustrazione",
+   "Agire da banca dati",
+   "Valutare il successo"
+  ],
+  "exp": "Dividere il compito in una sequenza ordinata è una strategia di scaffolding. Le altre sono, per esempio, attirare l'attenzione, evidenziare gli aspetti cruciali, mostrare, controllare la frustrazione, mantenere l'orientamento all'obiettivo."
+ },
+ {
+  "tag": "Scaffolding e partecipazione guidata",
+  "q": "Con che ruolo il bambino partecipa alle attività nella partecipazione guidata di Barbara Rogoff?",
+  "opts": [
+   "Da apprendista",
+   "Da spettatore",
+   "Da esaminatore",
+   "Da tutor"
+  ],
+  "exp": "Nella partecipazione guidata adulti e bambini collaborano, in situazioni formali e informali; il bambino opera come un apprendista."
+ },
+ {
+  "tag": "Scaffolding e partecipazione guidata",
+  "q": "Su quali tre livelli la prospettiva vygotskiana analizza lo sviluppo?",
+  "opts": [
+   "Culturale, interpersonale, individuale",
+   "Biologico, psicologico, sociale",
+   "Sensomotorio, affettivo, cognitivo",
+   "Inconscio, preconscio, conscio"
+  ],
+  "exp": "Il livello culturale riguarda gli artefatti tramandati; il livello interpersonale le interazioni con persone più competenti; il livello individuale l'interiorizzazione delle funzioni."
+ },
+ {
+  "tag": "Formazione dei concetti",
+  "q": "Come si chiama il metodo usato da Vygotskij con i blocchi di legno e le sillabe incise?",
+  "opts": [
+   "Doppia stimolazione",
+   "Metodo clinico",
+   "Osservazione naturalistica",
+   "Prove ed errori"
+  ],
+  "exp": "Nel metodo della doppia stimolazione ci sono gli oggetti da classificare (blocchi) e i segni (parole senza senso scritte sotto) che il bambino usa come mezzi per formare il concetto. Il metodo clinico è di Piaget."
+ },
+ {
+  "tag": "Formazione dei concetti",
+  "q": "Qual è la sequenza nella formazione dei concetti secondo Vygotskij?",
+  "opts": [
+   "Mucchi sincretici, complessi, pseudoconcetti, concetti",
+   "Complessi, mucchi sincretici, concetti, pseudoconcetti",
+   "Concetti, pseudoconcetti, complessi, mucchi sincretici",
+   "Pseudoconcetti, complessi, mucchi sincretici, concetti"
+  ],
+  "exp": "Si parte dai mucchi sincretici (raggruppamenti casuali), si passa ai complessi (legami concreti) e agli pseudoconcetti (ultima forma dei complessi), fino ai concetti veri, fondati su astrazione e generalizzazione."
+ },
+ {
+  "tag": "Formazione dei concetti",
+  "q": "Che cosa caratterizza uno pseudoconcetto?",
+  "opts": [
+   "Sembra un concetto vero, ma si fonda su tratti esterni e visibili",
+   "Raggruppa oggetti a caso, senza alcun nesso logico tra loro",
+   "Si fonda sull'astrazione delle proprietà essenziali degli oggetti",
+   "Nasce da una definizione verbale imparata a scuola"
+  ],
+  "exp": "Nello pseudoconcetto il raggruppamento somiglia a un concetto vero, ma la logica resta legata all'evidenza percettiva. Può persistere fino all'adolescenza."
+ },
+ {
+  "tag": "Formazione dei concetti",
+  "q": "Da dove nascono i concetti spontanei e in che direzione si sviluppano?",
+  "opts": [
+   "Dall'esperienza quotidiana, dal basso verso l'alto",
+   "Dall'istruzione scolastica, dall'alto verso il basso",
+   "Dal patrimonio genetico, senza alcuna direzione",
+   "Dalla lettura dei libri, dal semplice al complesso"
+  ],
+  "exp": "I concetti spontanei nascono dall'esperienza quotidiana: sono concreti, ma poco sistematici e poco consapevoli. I concetti scientifici si apprendono a scuola, in un sistema organizzato, e vanno dall'astratto al concreto."
+ },
+ {
+  "tag": "Formazione dei concetti",
+  "q": "Che rapporto c'è tra concetti spontanei e concetti scientifici?",
+  "opts": [
+   "Si influenzano: gli spontanei radicano gli scientifici, che li organizzano",
+   "Sono indipendenti: gli uni non influiscono in alcun modo sugli altri nello sviluppo",
+   "Gli scientifici sostituiscono gli spontanei, che scompaiono con la scuola",
+   "Gli spontanei sono sempre errati e vanno eliminati dall'insegnamento"
+  ],
+  "exp": "I concetti spontanei offrono la base concreta per comprendere quelli scientifici; i concetti scientifici danno struttura logica e consapevolezza a quelli spontanei."
+ },
+ {
+  "tag": "Gioco",
+  "q": "Perché il gioco è una zona di sviluppo prossimale, per Vygotskij?",
+  "opts": [
+   "Nel gioco il bambino si comporta al di sopra della propria età",
+   "Nel gioco il bambino scarica le energie che non usa a scuola",
+   "Nel gioco il bambino ripete le azioni che sa già fare bene",
+   "Nel gioco il bambino si isola dalle regole del mondo adulto"
+  ],
+  "exp": "Agendo in una situazione immaginaria, libero dai vincoli percettivi, il bambino nel gioco va oltre il suo comportamento quotidiano: è come se fosse una testa più alto di sé."
+ },
+ {
+  "tag": "Gioco",
+  "q": "Che cosa rappresenta il bastone usato come cavallo nel gioco?",
+  "opts": [
+   "Un perno che separa il significato dall'oggetto reale",
+   "Un rinforzo che premia il comportamento del bambino",
+   "Un errore percettivo tipico dello stadio preoperatorio",
+   "Un artefatto che modifica l'ambiente esterno"
+  ],
+  "exp": "Nel bambino piccolo l'oggetto domina il significato. Nel gioco il bastone diventa un perno (pivot): il significato cavallo si separa dall'oggetto cavallo."
+ },
+ {
+  "tag": "Gioco",
+  "q": "Che rapporto c'è nel gioco tra situazione immaginaria e regole?",
+  "opts": [
+   "Ogni situazione immaginaria contiene regole, e ogni gioco di regole una situazione immaginaria",
+   "Le situazioni immaginarie sono libere da regole, che compaiono solo più tardi, con l'età scolare",
+   "Le regole del gioco servono a impedire che il bambino immagini situazioni irreali",
+   "Situazione immaginaria e regole si escludono e non compaiono mai nello stesso gioco"
+  ],
+  "exp": "Giocando a fare la mamma, la bambina segue le regole della condotta materna. Il gioco insegna a rinunciare all'impulso immediato per un piacere superiore."
+ },
+ {
+  "tag": "Bilancio critico",
+  "q": "Quale limite si riconosce di solito alla teoria di Vygotskij?",
+  "opts": [
+   "Dà poco spazio al contributo individuale, come temperamento e motivazione",
+   "Dà troppo peso alla maturazione biologica e agli stadi universali uguali per tutti i bambini",
+   "Trascura il ruolo del linguaggio nello sviluppo del pensiero",
+   "Considera il bambino un soggetto passivo che riceve stimoli"
+  ],
+  "exp": "Tra i limiti: poca attenzione al contributo del singolo (temperamento, emozioni, motivazione) e alle specificità delle età; difficoltà a misurare la ZSP; meccanismi di interiorizzazione da chiarire."
+ },
+ {
+  "tag": "Bilancio critico",
+  "q": "Perché la misura della zona di sviluppo prossimale si è rivelata imprecisa?",
+  "opts": [
+   "Vygotskij la misurava spesso come scarto di età",
+   "Vygotskij non usava mai l'aiuto di un adulto",
+   "Vygotskij misurava solo le abilità motorie",
+   "Vygotskij la misurava con il quoziente intellettivo"
+  ],
+  "exp": "Vygotskij misurava spesso la ZSP in termini di scarto d'età. Inoltre conoscerne l'ampiezza non dice nulla sullo stile di apprendimento del bambino."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Profilo e metodo": "Profilo e metodo",
+ "Funzioni superiori e mediazione": "Funzioni superiori e mediazione",
+ "Linguaggio e pensiero": "Linguaggio e pensiero",
+ "Zona di sviluppo prossimale": "Zona di sviluppo prossimale",
+ "Apprendimento e sviluppo": "Apprendimento e sviluppo",
+ "Scaffolding e partecipazione guidata": "Scaffolding e partecipazione guidata",
+ "Formazione dei concetti": "Formazione dei concetti",
+ "Gioco": "Gioco",
+ "Bilancio critico": "Bilancio critico"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_vygotskij_v2';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

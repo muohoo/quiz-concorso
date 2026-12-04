@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quiz concorso 2027</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181d);--ink:light-dark(#1a1817,#eceae6);--riga:light-dark(#e4e1dc,#2c2f36);--link:light-dark(#2b5a8a,#8fb8e0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+p{margin:0 0 20px;opacity:.75;font-size:15px}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--riga)}
+li{border-bottom:1px solid var(--riga)}
+a{display:flex;align-items:center;min-height:56px;padding:10px 4px;color:var(--link);text-decoration:none;font-weight:600}
+a::after{content:"›";margin-left:auto;padding-left:12px;font-size:22px;opacity:.5}
+#stato{font-size:14px;margin-top:20px;opacity:.7}
+</style>
+</head>
+<body>
+<main>
+  <h1>Quiz concorso 2027</h1>
+  <p>13 quiz. Errori e storico restano salvati su questo telefono.</p>
+  <ul>
+    <li><a href="quiz_adolescenza.html">Adolescenza, psicologia sociale e relazione educativa</a></li>
+    <li><a href="quiz_comportamentismo.html">Comportamentismo e neocomportamentismo</a></li>
+    <li><a href="quiz_piaget.html">Jean Piaget e lo sviluppo cognitivo</a></li>
+    <li><a href="quiz_bruner.html">Jerome Bruner</a></li>
+    <li><a href="quiz_intelligenza.html">L&#x27;intelligenza</a></li>
+    <li><a href="quiz_vygotskij.html">Lev Vygotskij e l&#x27;approccio socioculturale</a></li>
+    <li><a href="quiz_linguaggio.html">Linguaggio e comunicazione</a></li>
+    <li><a href="quiz_metacognizione.html">Metacognizione e costruttivismo</a></li>
+    <li><a href="quiz_personalita.html">Personalità e motivazione</a></li>
+    <li><a href="quiz_sviluppo.html">Psicologia dello sviluppo</a></li>
+    <li><a href="quiz_psicologia_integrazione.html">Psicologia: scuole storiche, persona, sviluppo atipico</a></li>
+    <li><a href="quiz_stili_ambienti.html">Stili e ambienti di apprendimento</a></li>
+    <li><a href="quiz_storia_pedagogia.html">Storia della pedagogia da Comenio a oggi</a></li>
+  </ul>
+  <p id="stato"></p>
+</main>
+<script>
+{
+  const stato = document.getElementById('stato');
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+      .then(() => { stato.textContent = 'Disponibile anche senza rete.'; })
+      .catch(() => { stato.textContent = 'Salvataggio offline non riuscito: riapri con la rete.'; });
+  }
+}
+</script>
+</body>
+</html>

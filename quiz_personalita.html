@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Personalità e motivazione</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Personalità e motivazione</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Personalità e temperamento",
+  "q": "Che cosa si intende per personalità?",
+  "opts": [
+   "I modi di percepire, conoscere e agire, frutto di costituzione ed esperienza",
+   "La parte biologica ed ereditaria dell'individuo, già presente al momento della nascita",
+   "L'insieme delle norme sociali che l'individuo interiorizza durante l'infanzia",
+   "Il complesso delle abitudini apprese con i rinforzi ricevuti dall'ambiente"
+  ],
+  "exp": "La personalità è l'insieme dei modi di percepire, conoscere e agire dell'individuo. Nasce da fattori costituzionali e dall'esperienza, e ne determina l'essenza unica e irripetibile. La parte biologica ed ereditaria è il temperamento."
+ },
+ {
+  "tag": "Personalità e temperamento",
+  "q": "Come si distingue il temperamento dal carattere?",
+  "opts": [
+   "Temperamento biologico ed ereditario; carattere nato dai tratti innati e dall'ambiente",
+   "Temperamento appreso nell'infanzia; carattere fissato dal patrimonio genetico della persona",
+   "Temperamento e carattere sono sinonimi, usati da scuole diverse della psicologia",
+   "Temperamento legato alla morale; carattere legato alla costituzione fisica della persona"
+  ],
+  "exp": "Il temperamento è la parte biologica ed ereditaria della personalità. Il carattere è il risultato dell'interazione tra i tratti innati e l'ambiente. La personalità li comprende entrambi."
+ },
+ {
+  "tag": "Teorie della personalità",
+  "q": "Quale gruppo di teorie classifica gli individui in base alle caratteristiche somatiche e morfologiche?",
+  "opts": [
+   "Le teorie tipologiche, come quella di Kretschmer",
+   "Le teorie psicodinamiche, come quella di Freud",
+   "Le teorie cognitivo-comportamentali, come Bandura",
+   "Le teorie dei tratti, come quella di Allport"
+  ],
+  "exp": "Le teorie tipologiche (es. Kretschmer) collegano la personalità alla costituzione fisica. Le psicodinamiche (Freud, Erikson) puntano sul conflitto psichico e sulle relazioni infantili; le cognitivo-comportamentali (Bandura) sull'apprendimento."
+ },
+ {
+  "tag": "Teorie della personalità",
+  "q": "Le teorie psicodinamiche della personalità si basano soprattutto su:",
+  "opts": [
+   "Il conflitto psichico e il peso delle relazioni infantili",
+   "Le caratteristiche somatiche e la conformazione del corpo",
+   "Le esperienze di ricompensa e punizione apprese nel tempo",
+   "La misura statistica di tratti stabili e osservabili"
+  ],
+  "exp": "Le teorie psicodinamiche (Freud, Erikson) fanno riferimento al conflitto psichico e all'importanza delle relazioni infantili. Il corpo è il criterio delle teorie tipologiche, i rinforzi quello delle cognitivo-comportamentali."
+ },
+ {
+  "tag": "Teorie della personalità",
+  "q": "Su cosa si fondano quasi tutte le attuali classificazioni teoriche e diagnostiche della personalità?",
+  "opts": [
+   "Sulle teorie dei tratti, con una visione empirica e misurabile della personalità",
+   "Sulle teorie tipologiche, che legano il carattere alla costituzione del corpo",
+   "Sulle teorie psicoanalitiche, centrate sui conflitti inconsci della prima infanzia",
+   "Sulle teorie umanistiche, che descrivono la persona a partire dai suoi bisogni"
+  ],
+  "exp": "La quasi totalità delle attuali classificazioni teoriche e diagnostiche risente delle teorie dei tratti: la personalità è descritta come un insieme di tratti e fattori, cioè caratteristiche distintive che si possono valutare e misurare."
+ },
+ {
+  "tag": "Teorie della personalità",
+  "q": "Per le teorie cognitivo-comportamentali, come quella dell'apprendimento sociale di Bandura, la personalità è:",
+  "opts": [
+   "La conseguenza di precise esperienze di ricompense e punizioni",
+   "L'esito di conflitti tra istanze psichiche nate nell'infanzia",
+   "Il riflesso della conformazione fisica e del tipo corporeo",
+   "La somma di cinque grandi dimensioni universali e innate"
+  ],
+  "exp": "Le teorie cognitivo-comportamentali sono centrate sull'apprendimento: la personalità è la conseguenza di precise esperienze di ricompense e punizioni. L'esempio citato è la teoria dell'apprendimento sociale di Bandura."
+ },
+ {
+  "tag": "Allport",
+  "q": "Secondo Allport, la personalità è:",
+  "opts": [
+   "Un'organizzazione dinamica, orientata al futuro e alle proprie potenzialità",
+   "Un insieme di risposte apprese, determinato dagli stimoli ricevuti nel passato",
+   "Una struttura fissata dai conflitti infantili e dalle pulsioni dell'inconscio",
+   "Una combinazione di tre superfattori con una base soprattutto genetica"
+  ],
+  "exp": "Per Allport (1897-1967) la personalità è un'organizzazione articolata e dinamica: non dipende solo dagli eventi passati, come per comportamentismo e psicoanalisi, ma si orienta verso il futuro e cerca di realizzare le proprie potenzialità."
+ },
+ {
+  "tag": "Allport",
+  "q": "Che cosa indica il 'proprium' nella teoria di Allport?",
+  "opts": [
+   "Il nucleo dell'identità personale: stima e immagine di sé, progettualità",
+   "L'insieme dei tratti comuni condivisi dalle persone di una stessa cultura",
+   "La componente ereditaria della personalità, presente fin dalla nascita",
+   "Il test proiettivo con cui Allport misurava i tratti dei suoi pazienti"
+  ],
+  "exp": "Il proprium è il punto di arrivo della crescita psichica: l'ambito centrale della personalità, dove sta il nucleo dell'identità personale. Comprende identità personale e corporea, stima di sé, padronanza delle cose, immagine di sé, sé come solutore di problemi, progettualità."
+ },
+ {
+  "tag": "Allport",
+  "q": "Per Allport, un 'tratto' è:",
+  "opts": [
+   "Una disposizione stabile, che agisce in molte situazioni diverse",
+   "Una risposta occasionale, legata a uno stimolo preciso dell'ambiente",
+   "Un tipo fisico che predice il carattere a partire dalla forma del corpo",
+   "Un conflitto inconscio che si manifesta nei sogni e nei lapsus"
+  ],
+  "exp": "Il tratto è l'unità fondamentale che descrive i modi di pensare, sentire e agire (es. socievolezza, timidezza, empatia). I tratti sono disposizioni stabili e durature; il comportamento dipende da più tratti, diversi per grado di dominanza e generalità."
+ },
+ {
+  "tag": "Allport",
+  "q": "Per Allport, la persona va studiata soprattutto attraverso:",
+  "opts": [
+   "Le sue manifestazioni coscienti, i desideri e le aspirazioni",
+   "I contenuti rimossi che emergono dai sogni e dalle libere associazioni",
+   "Le misure fisiologiche dell'eccitabilità della corteccia cerebrale",
+   "I rinforzi che l'ambiente ha fornito nel corso dell'infanzia"
+  ],
+  "exp": "Allport ritiene fondamentale studiare la persona attraverso le sue manifestazioni coscienti, i desideri e le aspirazioni. Lo studio della personalità è l'analisi delle forze che regolano lo sviluppo verso la crescita e la differenziazione."
+ },
+ {
+  "tag": "Allport",
+  "q": "Nella classificazione dei tratti, i tratti 'comuni' si distinguono da quelli 'unici' perché:",
+  "opts": [
+   "Li hanno tutti gli individui, mentre gli unici sono propri del singolo",
+   "Sono ereditari, mentre gli unici si sviluppano con l'esperienza personale",
+   "Sono visibili nel comportamento, mentre gli unici restano inconsci",
+   "Riguardano le emozioni, mentre gli unici riguardano le abilità cognitive"
+  ],
+  "exp": "I tratti comuni sono posseduti, in misura diversa, da tutti gli individui; i tratti unici sono propri del singolo individuo. La distinzione è di Allport ed è ripresa da Cattell."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Quali sono i tre superfattori della personalità secondo Eysenck?",
+  "opts": [
+   "Estroversione-introversione, nevroticismo, psicoticismo",
+   "Estroversione, gradevolezza, apertura all'esperienza",
+   "Autonomia, competenza e relazioni sociali positive",
+   "Locus of control, stabilità e controllabilità della causa"
+  ],
+  "exp": "Hans Eysenck (1916-1997) spiega la personalità con tre superfattori: estroversione-introversione, nevroticismo e psicoticismo. Gradevolezza e apertura sono dei Big Five; autonomia e competenza della SDT; stabilità e controllabilità di Weiner."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Secondo Eysenck, perché gli estroversi cercano stimolazioni esterne?",
+  "opts": [
+   "Per mantenere un livello ottimale di eccitazione corticale",
+   "Per ridurre l'ansia legata all'attivazione del sistema limbico",
+   "Per soddisfare un bisogno di stima da parte degli altri",
+   "Per compensare un locus of control di tipo esterno"
+  ],
+  "exp": "L'estroversione-introversione dipende dall'eccitabilità corticale. Gli introversi evitano stimolazioni esterne per non eccitarsi troppo; gli estroversi le cercano per mantenere un livello ottimale di eccitazione."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Nel modello di Eysenck, il nevroticismo è legato:",
+  "opts": [
+   "All'attivazione del cervello viscerale, sede della vita emotiva",
+   "All'eccitabilità della corteccia, che regola la ricerca di stimoli",
+   "Alla capacità di adattarsi a situazioni nuove senza esperienza",
+   "Al modo in cui la persona attribuisce le cause dei suoi fallimenti"
+  ],
+  "exp": "Il nevroticismo riguarda la stabilità o instabilità emotiva ed è legato all'attivazione del cervello viscerale (sistema limbico). L'eccitabilità corticale riguarda invece l'asse estroversione-introversione."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Quale superfattore di Eysenck comprende impulsività, asocialità e aggressività?",
+  "opts": [
+   "Lo psicoticismo",
+   "Il nevroticismo",
+   "L'introversione",
+   "La bassa gradevolezza"
+  ],
+  "exp": "Lo psicoticismo include tratti come impulsività, asocialità e aggressività, e comprende disturbi eterogenei come la schizofrenia paranoidea. La gradevolezza appartiene ai Big Five, non al modello di Eysenck."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Secondo Eysenck, le basi genetiche influenzano:",
+  "opts": [
+   "Circa il 60% del temperamento e l'80% dell'intelligenza",
+   "Circa l'80% del temperamento e il 60% dell'intelligenza",
+   "Circa il 40% del temperamento e il 50% dell'intelligenza",
+   "Circa il 20% del temperamento e il 30% dell'intelligenza"
+  ],
+  "exp": "Eysenck attribuisce un ruolo significativo alle basi genetiche: influenzano il 60% del temperamento e l'80% dell'intelligenza. Attenzione a non invertire le due percentuali."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Quale strumento ha sviluppato Eysenck per misurare le sue dimensioni?",
+  "opts": [
+   "L'Eysenck Personality Questionnaire (EPQ)",
+   "Il Test di Appercezione Tematica (TAT)",
+   "Il questionario dei 16 fattori di personalità",
+   "La griglia di repertorio dei costrutti personali"
+  ],
+  "exp": "Eysenck ha sviluppato l'Eysenck Personality Questionnaire (EPQ). Il TAT è di Murray, i 16 fattori sono di Cattell, la griglia di repertorio è lo strumento di Kelly."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Contrariamente alle teorie psicodinamiche, per Eysenck la personalità è:",
+  "opts": [
+   "La somma degli schemi di comportamento, con un forte peso dei geni",
+   "Il risultato dei conflitti tra Es, Io e Super-io nella prima infanzia",
+   "Una costruzione mentale che il soggetto rivede con l'esperienza",
+   "Una piramide di bisogni da soddisfare in un ordine preciso"
+  ],
+  "exp": "Contro le teorie psicodinamiche, Eysenck sostiene che la personalità è la somma degli schemi di comportamento e attribuisce un ruolo significativo alle basi genetiche."
+ },
+ {
+  "tag": "Eysenck",
+  "q": "Secondo Eysenck, la creatività:",
+  "opts": [
+   "Dipende da biologia e ambiente ed è favorita anche dallo psicoticismo",
+   "Dipende dall'educazione ricevuta e non ha una base biologica",
+   "Dipende dal nevroticismo ed è assente negli individui stabili",
+   "Dipende dal bisogno di stima e compare dopo i bisogni primari"
+  ],
+  "exp": "Per Eysenck la creatività è collegata a processi biologici e ambientali ed è facilitata da caratteristiche di introversione, estroversione e psicoticismo."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Come definisce Cattell la personalità?",
+  "opts": [
+   "Ciò che permette di predire cosa farà una persona in una data situazione",
+   "Ciò che resta della persona dopo che l'ambiente ne ha plasmato le abitudini",
+   "Ciò che emerge dai conflitti tra pulsioni e divieti della società",
+   "Ciò che la persona costruisce interpretando e anticipando gli eventi"
+  ],
+  "exp": "Per Raymond B. Cattell (1905-1998) la personalità è ciò che permette di predire quello che una persona farà in una data situazione. Si descrive con i tratti, strutture mentali dedotte dall'osservazione del comportamento."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Quanti fattori primari di personalità ha individuato Cattell con l'analisi fattoriale?",
+  "opts": [
+   "16",
+   "5",
+   "3",
+   "10"
+  ],
+  "exp": "Cattell individua 16 fattori primari di personalità con l'analisi fattoriale. Cinque sono le dimensioni dei Big Five, tre i superfattori di Eysenck."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Nella distinzione dei tratti proposta da Cattell, i tratti 'originari' sono:",
+  "opts": [
+   "Quelli che stanno alla base delle manifestazioni superficiali",
+   "Quelli presenti alla nascita e poi sostituiti dai tratti appresi",
+   "Quelli comuni a tutti gli individui di una stessa cultura",
+   "Quelli legati all'efficienza con cui si svolge un'attività"
+  ],
+  "exp": "Cattell distingue i tratti superficiali (manifesti), relativi a gruppi di manifestazioni, dai tratti originari, che stanno alla loro base. I tratti legati all'efficienza sono i tratti di abilità."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Quali tratti, secondo Cattell, riguardano le componenti motivazionali?",
+  "opts": [
+   "I tratti dinamici",
+   "I tratti di abilità",
+   "I tratti temperamentali",
+   "I tratti superficiali"
+  ],
+  "exp": "Nella classificazione di Cattell i tratti dinamici riguardano le componenti motivazionali; i temperamentali gli aspetti formali del comportamento; quelli di abilità l'efficienza del comportamento."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Che cosa intende Cattell per intelligenza fluida?",
+  "opts": [
+   "La capacità innata di adattarsi al nuovo, a prescindere dall'esperienza",
+   "L'insieme delle conoscenze consolidate con lo studio e con la cultura",
+   "La rapidità nel leggere e nello scrivere acquisita durante la scuola",
+   "La capacità di riconoscere e regolare le proprie emozioni e quelle altrui"
+  ],
+  "exp": "L'intelligenza fluida è la capacità biologica e innata di adattarsi a situazioni nuove e di apprendere a prescindere dall'esperienza. L'insieme delle conoscenze consolidate è l'intelligenza cristallizzata."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Che cosa intende Cattell per intelligenza cristallizzata?",
+  "opts": [
+   "Competenze e conoscenze consolidate con l'educazione e la cultura",
+   "Capacità biologica di risolvere problemi nuovi senza esperienza",
+   "Capacità di adattare il comportamento alle pressioni del gruppo",
+   "Memoria a breve termine usata per svolgere compiti complessi"
+  ],
+  "exp": "L'intelligenza cristallizzata è l'insieme di competenze, conoscenze e abilità sviluppate con il percorso educativo e socio-culturale. La capacità di affrontare il nuovo senza esperienza è l'intelligenza fluida."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Qual è l'obiettivo del modello di Cattell?",
+  "opts": [
+   "Un modello strutturale e dinamico, che spieghi anche la motivazione del comportamento",
+   "Una tipologia corporea che colleghi la forma fisica al temperamento della persona",
+   "Una gerarchia di bisogni che parta dalla sopravvivenza fino all'autorealizzazione",
+   "Una teoria dell'attribuzione che spieghi come le persone giudicano successi e fallimenti"
+  ],
+  "exp": "L'obiettivo di Cattell è formulare un modello strutturale e dinamico della personalità, in grado di rendere ragione degli aspetti motivazionali del comportamento umano."
+ },
+ {
+  "tag": "Cattell",
+  "q": "Secondo Cattell, la personalità creativa:",
+  "opts": [
+   "Può essere introversa o estroversa, con immaginazione e riflessione",
+   "È sempre estroversa e cerca stimoli forti per mantenere l'eccitazione",
+   "È legata a un alto nevroticismo e a una forte instabilità emotiva",
+   "Nasce quando tutti i bisogni di carenza sono stati soddisfatti"
+  ],
+  "exp": "Per Cattell la personalità creativa può essere introversa o estroversa ed è dotata di immaginazione e riflessione. Il legame con i bisogni di carenza appartiene al discorso di Maslow."
+ },
+ {
+  "tag": "Big Five",
+  "q": "Quali sono le cinque dimensioni del modello Big Five?",
+  "opts": [
+   "Estroversione, gradevolezza, coscienziosità, stabilità emotiva, apertura all'esperienza",
+   "Estroversione, nevroticismo, psicoticismo, intelligenza fluida, intelligenza cristallizzata",
+   "Bisogni fisiologici, sicurezza, appartenenza, stima, autorealizzazione",
+   "Autonomia, competenza, relazioni sociali, locus of control, controllabilità"
+  ],
+  "exp": "McCrae e Costa postulano cinque grandi dimensioni lineari: estroversione/introversione, gradevolezza/ostilità, coscienziosità, stabilità/instabilità emotiva, apertura all'esperienza."
+ },
+ {
+  "tag": "Big Five",
+  "q": "Chi sono i principali esponenti della teoria dei Big Five?",
+  "opts": [
+   "Paul T. Costa, Robert McCrae e Thomas A. Widiger",
+   "Hans Eysenck, Raymond Cattell e Gordon Allport",
+   "Edward Deci, Richard Ryan e Abraham Maslow",
+   "Fritz Heider, Julian Rotter e Bernard Weiner"
+  ],
+  "exp": "Sono massimi esponenti della teoria dei Big Five Paul T. Costa, Robert McCrae e Thomas A. Widiger. Eysenck e Cattell sono i punti di partenza della teoria, non i suoi autori."
+ },
+ {
+  "tag": "Big Five",
+  "q": "Da quali due linee teoriche nasce il modello dei Big Five?",
+  "opts": [
+   "L'analisi fattoriale di Eysenck e l'approccio lessicale di Cattell",
+   "La psicoanalisi di Freud e la teoria dei bisogni di Murray",
+   "La tipologia di Kretschmer e la teoria dei costrutti personali di Kelly",
+   "Il comportamentismo di Skinner e la piramide di Maslow"
+  ],
+  "exp": "I punti di partenza sono l'analisi fattoriale di Eysenck, che identifica le dimensioni delle differenze individuali con l'analisi statistica, e l'approccio lessicale di Cattell."
+ },
+ {
+  "tag": "Big Five",
+  "q": "Che cosa sostiene l'approccio lessicale, detto anche teoria della sedimentazione linguistica?",
+  "opts": [
+   "Il vocabolario comune è un deposito di parole che descrivono le differenze individuali",
+   "La lingua madre determina il temperamento che il bambino sviluppa nei primi anni",
+   "Le parole usate nei sogni rivelano i bisogni latenti e i conflitti inconsci della persona",
+   "Il linguaggio interiore guida il bambino nella soluzione dei compiti difficili"
+  ],
+  "exp": "Nell'approccio lessicale di Cattell il vocabolario della lingua comune è una sorta di deposito di elementi in grado di descrivere le differenze individuali. È uno dei due punti di partenza dei Big Five."
+ },
+ {
+  "tag": "Big Five",
+  "q": "Perché si sono affermati modelli integrati come i Big Five?",
+  "opts": [
+   "Per mediare tra i sistemi di valutazione clinici e quelli fattoriali",
+   "Per sostituire i test di personalità con il colloquio clinico libero",
+   "Per ricondurre la personalità alla struttura fisica del corpo umano",
+   "Per dimostrare che la personalità cambia a ogni nuova situazione"
+  ],
+  "exp": "Negli ultimi decenni si sono affermati modelli che integrano e mediano tra l'operatività dei sistemi di valutazione di ambito clinico e la complessità di quelli di derivazione fattorialistica. Il più influente è la teoria dei Big Five."
+ },
+ {
+  "tag": "Big Five",
+  "q": "Nel modello Big Five, autocontrollo, precisione e puntualità descrivono:",
+  "opts": [
+   "La coscienziosità",
+   "La gradevolezza",
+   "L'apertura all'esperienza",
+   "La stabilità emotiva"
+  ],
+  "exp": "La coscienziosità comprende autocontrollo, precisione, puntualità e determinazione negli scopi. La gradevolezza riguarda empatia e cooperazione; l'apertura la creatività e la flessibilità di pensiero."
+ },
+ {
+  "tag": "Big Five",
+  "q": "Nel modello Big Five, qual è il polo opposto della gradevolezza?",
+  "opts": [
+   "L'ostilità",
+   "L'introversione",
+   "Il nevroticismo",
+   "La chiusura mentale"
+  ],
+  "exp": "La dimensione è gradevolezza/ostilità. L'introversione è il polo opposto dell'estroversione, il nevroticismo della stabilità emotiva, la chiusura dell'apertura all'esperienza."
+ },
+ {
+  "tag": "Kelly",
+  "q": "Come vede l'essere umano George Kelly?",
+  "opts": [
+   "Come uno scienziato che interpreta e prevede gli eventi del suo mondo",
+   "Come un organismo che reagisce in modo passivo agli stimoli esterni",
+   "Come un insieme di pulsioni che cercano scarica nel mondo esterno",
+   "Come una somma di tratti ereditari misurabili con dei questionari"
+  ],
+  "exp": "George A. Kelly (1905-1967) dà risalto alla costante e attiva costruzione della realtà: l'uomo è come uno scienziato, un organismo attivo, unitario e integrato che costruisce interpretazioni e previsioni degli eventi."
+ },
+ {
+  "tag": "Kelly",
+  "q": "Che cosa intende Kelly per 'costrutto'?",
+  "opts": [
+   "Uno schema elaborato dalla persona per conoscere e anticipare gli eventi",
+   "Un tratto ereditario che rimane stabile per tutto l'arco della vita adulta",
+   "Una difesa dell'Io contro l'angoscia prodotta dalle pulsioni",
+   "Un comportamento rinforzato dall'ambiente con premi e punizioni"
+  ],
+  "exp": "Per costrutto Kelly intende gli schemi che l'individuo elabora e codifica per conoscere gli eventi. Sono astrazioni mentali simili a unità centrali di significato, che determinano l'ordine degli eventi."
+ },
+ {
+  "tag": "Kelly",
+  "q": "Secondo Kelly, i costrutti personali:",
+  "opts": [
+   "Sono dinamici: l'esperienza ne consolida alcuni e ne fa abbandonare altri",
+   "Sono fissati nell'infanzia e non cambiano più con l'esperienza adulta",
+   "Sono comuni a tutti gli individui di una stessa cultura e di una stessa età",
+   "Sono ereditari e si manifestano con la maturazione del sistema nervoso"
+  ],
+  "exp": "I costrutti sono dinamici e non statici: l'esperienza quotidiana implica il consolidamento di alcuni aspetti del nostro modo di vedere le cose e la revisione o l'abbandono di altri."
+ },
+ {
+  "tag": "Kelly",
+  "q": "Quali tre funzioni svolgono i costrutti secondo Kelly?",
+  "opts": [
+   "Percezione, interpretazione e anticipazione degli eventi",
+   "Rimozione, proiezione e sublimazione delle pulsioni inconsce",
+   "Assimilazione, accomodamento ed equilibrazione",
+   "Attenzione, memorizzazione e ripetizione dei modelli"
+  ],
+  "exp": "I costrutti sono le modalità di percezione, interpretazione e anticipazione degli eventi. Rimozione e sublimazione sono meccanismi di difesa freudiani; assimilazione e accomodamento sono concetti di Piaget."
+ },
+ {
+  "tag": "Kelly",
+  "q": "Secondo Kelly, l'individuo costruisce gli eventi della realtà nella misura in cui mostra:",
+  "opts": [
+   "Una capacità creativa che gli permette di rappresentare e modificare l'ambiente",
+   "Una buona memoria che gli permette di ricordare le esperienze del passato",
+   "Un alto livello di eccitazione che lo spinge a cercare nuove stimolazioni",
+   "Una forte autostima che lo protegge dai giudizi e dalle pressioni altrui"
+  ],
+  "exp": "Per Kelly l'individuo costruisce gli eventi grazie a una capacità creativa: rappresenta l'ambiente, lo modifica, lo costruisce e lo adatta alle proprie esigenze. La realtà si comprende in modo diverso da individuo a individuo."
+ },
+ {
+  "tag": "Kelly",
+  "q": "I costrutti di Kelly sono detti bivariati perché:",
+  "opts": [
+   "Hanno due poli opposti, come buono-cattivo o vicino-lontano",
+   "Uniscono sempre una componente ereditaria e una appresa",
+   "Si formano in due fasi: prima nell'infanzia, poi nell'adolescenza",
+   "Riguardano due persone: chi osserva e chi è osservato"
+  ],
+  "exp": "I costrutti personali sono schemi bivariati, cioè con due poli opposti: la persona interpreta un evento collocandolo fra i due estremi di un costrutto."
+ },
+ {
+  "tag": "Heider",
+  "q": "Secondo Heider, come interpretiamo il comportamento nostro e altrui?",
+  "opts": [
+   "Stabilendo se la causa sta nella persona, nell'ambiente o in entrambi",
+   "Confrontandolo con i modelli osservati e imitati durante l'infanzia",
+   "Collocandolo su uno dei cinque grandi fattori della personalità",
+   "Valutando quale bisogno della piramide il comportamento soddisfa"
+  ],
+  "exp": "Fritz Heider pone le basi della teoria dell'attribuzione: le persone stabiliscono se la causa di un comportamento risiede nella persona (cause interne), nell'ambiente (cause esterne) o in entrambi."
+ },
+ {
+  "tag": "Rotter",
+  "q": "Chi ha messo a punto, negli anni '50, il modello del locus of control?",
+  "opts": [
+   "Julian Rotter",
+   "Bernard Weiner",
+   "Fritz Heider",
+   "Kurt Lewin"
+  ],
+  "exp": "Il modello del locus of control è di Julian Rotter, negli anni '50. Heider ha fondato la teoria dell'attribuzione; Weiner l'ha ampliata negli anni '80 con il modello tridimensionale."
+ },
+ {
+  "tag": "Rotter",
+  "q": "Una persona con locus of control interno:",
+  "opts": [
+   "Attribuisce ciò che accade al proprio agire e se ne sente responsabile",
+   "Attribuisce ciò che accade al caso e alle decisioni prese da altre persone",
+   "Attribuisce i successi a sé e i fallimenti alla sfortuna o agli altri",
+   "Attribuisce ciò che accade a forze interiori inconsce e non controllabili"
+  ],
+  "exp": "Chi ha un locus of control interno attribuisce la causa di ciò che accade al proprio comportamento e si sente responsabile della propria vita. Chi lo ha esterno attribuisce gli eventi al caso, agli altri o alle circostanze."
+ },
+ {
+  "tag": "Rotter",
+  "q": "Uno studente dice: 'Il voto basso? Il professore ce l'ha con me'. Quale locus of control mostra?",
+  "opts": [
+   "Esterno",
+   "Interno",
+   "Stabile",
+   "Controllabile"
+  ],
+  "exp": "Lo studente attribuisce il risultato a un fattore esterno, la decisione di un'altra persona: è un locus of control esterno. Chi lo ha crede di non poter influenzare gli eventi."
+ },
+ {
+  "tag": "Weiner",
+  "q": "Quali sono le tre dimensioni causali del modello di Weiner?",
+  "opts": [
+   "Locus of control, stabilità, controllabilità",
+   "Estroversione, nevroticismo, psicoticismo",
+   "Competenza, autonomia, relazioni sociali",
+   "Bisogno, pressione ambientale, tema personale"
+  ],
+  "exp": "Bernard Weiner, negli anni '80, elabora un modello tridimensionale dell'attribuzione: locus of control (interno o esterno), stabilità (stabile o instabile), controllabilità."
+ },
+ {
+  "tag": "Weiner",
+  "q": "Secondo Weiner, se uno studente attribuisce un fallimento a una causa stabile:",
+  "opts": [
+   "La motivazione a riuscire cala, perché si aspetta lo stesso esito",
+   "La sua motivazione aumenta, perché sa quale causa deve correggere",
+   "La sua motivazione non cambia, perché la causa è esterna a lui",
+   "La sua motivazione dipende dal giudizio che ne danno i compagni di classe"
+  ],
+  "exp": "Se il soggetto attribuisce il fallimento a fattori che giudica stabili nel tempo, la sua motivazione a riuscire diminuisce: la causa si ripresenterà in futuro. Con fattori instabili il desiderio di successo non diminuisce."
+ },
+ {
+  "tag": "Weiner",
+  "q": "Secondo Weiner, se uno studente attribuisce un fallimento a una causa instabile, per esempio la stanchezza di quel giorno:",
+  "opts": [
+   "Il desiderio di successo non diminuisce, perché la causa può cambiare",
+   "Il desiderio di successo cala, perché la causa si ripresenterà in futuro",
+   "Il desiderio di successo scompare, perché la causa è fuori dal suo controllo",
+   "Il desiderio di successo cresce se il docente gli promette un premio"
+  ],
+  "exp": "Una causa instabile si modifica o scompare con il tempo: attribuendo il fallimento a fattori instabili, il desiderio di successo non diminuisce."
+ },
+ {
+  "tag": "Weiner",
+  "q": "Nel modello di Weiner, la controllabilità esprime:",
+  "opts": [
+   "La percezione di poter esercitare o no un controllo volontario sulla causa",
+   "Il grado in cui la causa resta uguale o cambia con il passare del tempo",
+   "Il fatto che la causa stia dentro la persona oppure nell'ambiente esterno",
+   "Il livello di eccitazione corticale con cui la persona affronta il compito"
+  ],
+  "exp": "La controllabilità esprime la percezione dell'osservatore sulla presenza o assenza di controllo volontario della causa. Il cambiamento nel tempo è la stabilità; dentro o fuori la persona è il locus."
+ },
+ {
+  "tag": "Weiner",
+  "q": "Quando Weiner ha elaborato il suo modello tridimensionale dell'attribuzione?",
+  "opts": [
+   "Negli anni '80",
+   "Negli anni '50",
+   "Negli anni '30",
+   "Negli anni '60"
+  ],
+  "exp": "Weiner approfondisce la teoria dell'attribuzione negli anni '80 del Novecento. Gli anni '50 sono quelli del locus of control di Rotter."
+ },
+ {
+  "tag": "Motivazione",
+  "q": "Che cosa si intende con il termine motivazione?",
+  "opts": [
+   "La causa o l'elemento che determina un comportamento o un'azione",
+   "La quantità di energia biologica che il corpo spende in un compito",
+   "Il premio che l'ambiente concede dopo un comportamento corretto",
+   "Il ricordo piacevole che una persona conserva di un'attività svolta"
+  ],
+  "exp": "Con il termine motivazione si indica la causa o l'elemento che determina un comportamento o un'azione. Il premio esterno riguarda una forma specifica di motivazione, quella estrinseca."
+ },
+ {
+  "tag": "Motivazione",
+  "q": "Uno studente legge un saggio di storia perché l'argomento lo appassiona. È un esempio di:",
+  "opts": [
+   "Motivazione intrinseca",
+   "Motivazione estrinseca",
+   "Bisogno di sicurezza",
+   "Locus of control esterno"
+  ],
+  "exp": "La motivazione intrinseca nasce dall'interno della persona ed è legata al piacere o alla soddisfazione che deriva dall'attività in sé: l'obiettivo non è una ricompensa esterna."
+ },
+ {
+  "tag": "Motivazione",
+  "q": "La motivazione estrinseca è guidata da:",
+  "opts": [
+   "Fattori esterni: una ricompensa da ottenere o una punizione da evitare",
+   "Il piacere e la soddisfazione che derivano dall'attività in sé",
+   "La curiosità che spinge la persona a esplorare ciò che non conosce",
+   "Il bisogno innato di sentirsi abili e di padroneggiare le proprie capacità"
+  ],
+  "exp": "La motivazione estrinseca è guidata da fattori esterni alla persona: l'attività si svolge per ottenere una ricompensa o evitare una punizione. L'interesse non è per l'attività, ma per ciò che porta o fa evitare."
+ },
+ {
+  "tag": "Motivazione",
+  "q": "Le teorie di Murray e di Maslow sono considerate prospettive:",
+  "opts": [
+   "Descrittive, perché classificano i bisogni e i motivi umani",
+   "Esplicative, perché studiano i processi che guidano le condotte",
+   "Fattoriali, perché misurano i tratti con l'analisi statistica",
+   "Attribuzionali, perché studiano come si spiegano gli eventi"
+  ],
+  "exp": "Le prospettive descrittive formulano classificazioni o tassonomie di bisogni e motivi (Murray, Maslow). Le esplicative studiano i processi che sostengono e orientano le condotte verso una meta (Lewin)."
+ },
+ {
+  "tag": "Lewin",
+  "q": "Secondo Lewin, la motivazione coincide con:",
+  "opts": [
+   "La percezione dei propri bisogni e delle occasioni che l'ambiente offre per soddisfarli",
+   "La somma dei rinforzi che la persona ha ricevuto nel corso della sua storia",
+   "La spinta biologica che nasce da una carenza dell'organismo e chiede di essere scaricata",
+   "Il grado di stabilità emotiva che la persona mostra nelle situazioni difficili"
+  ],
+  "exp": "Per Lewin, esponente delle prospettive esplicative, la motivazione coincide con ciò che risulta dalla percezione che il soggetto ha dei propri bisogni e delle opportunità che l'ambiente offre di soddisfarli."
+ },
+ {
+  "tag": "Lewin",
+  "q": "Sulla scia delle ricerche di Lewin, la motivazione è considerata:",
+  "opts": [
+   "Un processo strutturato che va oltre la sfera degli affetti e della cognizione",
+   "Un riflesso automatico che non coinvolge né gli affetti né la cognizione",
+   "Una caratteristica ereditaria che si misura con i test di intelligenza",
+   "Un insieme di abitudini apprese con premi e punizioni durante l'infanzia e l'adolescenza"
+  ],
+  "exp": "Sulla scia di Lewin la motivazione è un processo altamente strutturato, che oltrepassa la sfera degli affetti e della cognizione."
+ },
+ {
+  "tag": "Murray",
+  "q": "Come Allport, Murray studia la personalità con un approccio che esalta:",
+  "opts": [
+   "La complessità e l'unicità dell'individuo",
+   "La misura statistica dei tratti comuni",
+   "Il ruolo dei rinforzi dati dall'ambiente",
+   "Il legame tra la forma del corpo e il carattere"
+  ],
+  "exp": "Henry Murray (1893-1988) è, con Allport, tra i primi studiosi della personalità. Come Allport ne esalta la complessità e l'unicità; come gli psicodinamici pone al centro la motivazione."
+ },
+ {
+  "tag": "Murray",
+  "q": "Nella teoria di Murray, il 'tema' è:",
+  "opts": [
+   "L'interazione tra un bisogno interno e una pressione dell'ambiente",
+   "Il racconto che il paziente scrive sul proprio passato infantile",
+   "La dimensione della personalità che misura la stabilità emotiva",
+   "Il livello della piramide in cui si trova la persona in quel momento"
+  ],
+  "exp": "Per tema Murray intende l'interazione tra bisogno (need, interno) e pressione ambientale (press). È una configurazione in gran parte inconscia, nata dall'esperienza infantile, che dà coerenza al comportamento."
+ },
+ {
+  "tag": "Murray",
+  "q": "Murray distingue bisogni viscerogeni e psicogeni. Quelli psicogeni sono:",
+  "opts": [
+   "Legati a fattori socio-culturali e all'esperienza psichica nel rapporto col mondo",
+   "Legati a fattori organici e alle esigenze fisiche dell'organismo, come fame e sete",
+   "Legati a contenuti rimossi che la persona non riesce a portare alla coscienza",
+   "Legati a stimoli improvvisi dell'ambiente a cui la persona reagisce subito"
+  ],
+  "exp": "I bisogni psicogeni sono legati a fattori socio-culturali e all'esperienza psichica che si sviluppa nella relazione con il mondo. I viscerogeni sono legati a fattori organici; i rimossi sono i bisogni latenti."
+ },
+ {
+  "tag": "Murray",
+  "q": "Quale test proiettivo ha creato Murray per l'analisi dei temi personali?",
+  "opts": [
+   "Il Test di Appercezione Tematica (TAT)",
+   "Il test delle macchie di Rorschach",
+   "L'Eysenck Personality Questionnaire",
+   "Il test dei 16 fattori di personalità"
+  ],
+  "exp": "Per l'analisi dei temi personali Murray crea il Test di Appercezione Tematica (TAT), un test proiettivo. Il Rorschach è un altro test proiettivo, ma non è di Murray."
+ },
+ {
+  "tag": "Murray",
+  "q": "Secondo Murray, la soddisfazione dei bisogni primari (fisici):",
+  "opts": [
+   "Anticipa e condiziona lo sviluppo e la soddisfazione di quelli secondari",
+   "Segue la soddisfazione dei bisogni psicologici, che emergono per primi",
+   "Non ha rapporti con i bisogni psicologici, che si sviluppano a parte",
+   "Dipende dal tipo corporeo che la persona ha ereditato dai genitori"
+  ],
+  "exp": "I bisogni sono legati tra loro a vari livelli: la soddisfazione dei bisogni primari (fisici) anticipa e condiziona lo sviluppo e la soddisfazione di quelli secondari (psicologici)."
+ },
+ {
+  "tag": "Murray",
+  "q": "Nella classificazione di Murray, i bisogni latenti sono:",
+  "opts": [
+   "Bisogni rimossi",
+   "Bisogni immediati",
+   "Bisogni interni",
+   "Bisogni non specifici"
+  ],
+  "exp": "Murray distingue bisogni manifesti (immediati), latenti (rimossi), proattivi (interni), focali e diffusi (specifici e non specifici)."
+ },
+ {
+  "tag": "Murray",
+  "q": "Per Murray, qual è l'unità concreta di analisi per chi studia la personalità?",
+  "opts": [
+   "L'evento, inteso come intreccio di bisogni e pressioni",
+   "Il tratto, inteso come disposizione stabile e misurabile",
+   "Il costrutto, inteso come schema per anticipare gli eventi",
+   "Il fattore, inteso come risultato dell'analisi statistica"
+  ],
+  "exp": "Indagare la personalità significa approfondirne la biografia. L'evento, intreccio di bisogni e pressioni, è l'oggetto più reale: l'unità concreta di analisi, compresa attraverso l'analisi tematica."
+ },
+ {
+  "tag": "Maslow",
+  "q": "Qual è l'ordine dei bisogni nella piramide di Maslow, dalla base al vertice?",
+  "opts": [
+   "Fisiologici, sicurezza, appartenenza, stima e autorealizzazione",
+   "Fisiologici, appartenenza, sicurezza, stima, autorealizzazione",
+   "Sicurezza, fisiologici, stima, appartenenza, poi autorealizzazione",
+   "Fisiologici, sicurezza, stima, appartenenza, autorealizzazione"
+  ],
+  "exp": "Dalla base: bisogni fisiologici, di sicurezza, di appartenenza e affetto, di stima, di autorealizzazione. Solo se i bisogni inferiori sono soddisfatti la persona progredisce."
+ },
+ {
+  "tag": "Maslow",
+  "q": "Che differenza c'è tra motivazioni da carenza e da crescita in Maslow?",
+  "opts": [
+   "Le prime riducono la tensione, le seconde comportano un aumento di tensione",
+   "Le prime riguardano gli adulti, le seconde i bambini e gli adolescenti",
+   "Le prime sono apprese con l'esperienza, le seconde sono ereditarie e restano fisse",
+   "Le prime nascono dall'ambiente, le seconde dai conflitti dell'inconscio"
+  ],
+  "exp": "I primi quattro tipi di bisogni sono motivazioni da carenza e mirano a ridurre la tensione. I bisogni di autorealizzazione sono motivazioni da crescita e comportano un aumento di tensione."
+ },
+ {
+  "tag": "Maslow",
+  "q": "La gerarchia di Maslow va intesa in modo rigido?",
+  "opts": [
+   "No: un bisogno non deve essere soddisfatto per intero prima che emerga il successivo",
+   "Sì: un bisogno superiore emerge soltanto dopo la piena soddisfazione dell'inferiore",
+   "Sì: ogni livello corrisponde a una precisa fascia d'età della vita della persona",
+   "No: i bisogni si presentano in ordine casuale, secondo la cultura in cui vive la persona"
+  ],
+  "exp": "L'emergere dei bisogni più evoluti è condizionato dalla soddisfazione di quelli primitivi, ma la gerarchia non è rigida: non serve che un bisogno sia soddisfatto del tutto perché si manifesti quello superiore."
+ },
+ {
+  "tag": "Maslow",
+  "q": "Secondo Maslow, la sete è un esempio di:",
+  "opts": [
+   "Una pulsione che si traduce nel bisogno di acqua per l'organismo",
+   "Un bisogno di sicurezza legato alla protezione della salute fisica",
+   "Una motivazione da crescita che porta a un aumento di tensione",
+   "Un bisogno psicogeno legato all'esperienza sociale della persona"
+  ],
+  "exp": "Maslow distingue bisogno e pulsione: la sete è una pulsione che si traduce nel bisogno di acqua. Il modo in cui si procura l'oggetto richiede però strategie cognitive non predeterminate biologicamente."
+ },
+ {
+  "tag": "Maslow",
+  "q": "Nella piramide di Maslow, i bisogni di stima si distinguono in:",
+  "opts": [
+   "Autostima e stima da parte degli altri",
+   "Stima innata e stima appresa a scuola",
+   "Stima del corpo e stima della mente",
+   "Stima familiare e stima professionale"
+  ],
+  "exp": "I bisogni di stima si distinguono in autostima (adeguatezza e fiducia in se stessi) e stima da parte degli altri (prestigio e apprezzamento)."
+ },
+ {
+  "tag": "Maslow",
+  "q": "Quale caratteristica attribuisce Maslow alla persona autorealizzata?",
+  "opts": [
+   "Legami profondi con poche persone e autonomia dalle pressioni sociali",
+   "Molte relazioni superficiali e grande attenzione al giudizio degli altri",
+   "Forte bisogno di approvazione e tendenza a seguire le norme del gruppo",
+   "Ricerca continua di premi esterni e di riconoscimenti per ciò che fa"
+  ],
+  "exp": "La persona autorealizzata ha legami affettivi profondi con poche persone, autonomia critica rispetto alle pressioni dell'ambiente, accettazione di sé e degli altri, stile democratico, capacità di distinguere mezzi e fini."
+ },
+ {
+  "tag": "Maslow",
+  "q": "Nell'approccio di Maslow, le categorie conflittuali della psicodinamica (ansia, colpa, angoscia) lasciano il posto a:",
+  "opts": [
+   "Una psicologia del benessere: entusiasmo, serenità, felicità, autoefficacia",
+   "Una psicologia del comportamento: stimoli, risposte, rinforzi, punizioni",
+   "Una psicologia dei tratti: estroversione, nevroticismo, psicoticismo, stabilità",
+   "Una psicologia dello sviluppo: stadi, crisi, compiti evolutivi, identità"
+  ],
+  "exp": "Nella personalità sana e realizzata Es, Io e Super-io non sono in contrapposizione ma in sinergia: le categorie conflittuali cedono il passo a una psicologia del benessere (entusiasmo, serenità, felicità, autoefficacia)."
+ },
+ {
+  "tag": "Maslow",
+  "q": "I bisogni di autorealizzazione corrispondono, secondo Maslow, al:",
+  "opts": [
+   "Desiderio di divenire sempre più ciò che si è, tutto ciò che si può diventare",
+   "Bisogno di essere accettati da un gruppo e di sentirsi parte di una comunità più ampia",
+   "Bisogno di protezione, stabilità e libertà dalla paura nella vita quotidiana",
+   "Desiderio di prestigio e di apprezzamento da parte delle persone vicine"
+  ],
+  "exp": "I bisogni di autorealizzazione riflettono la tendenza ad attualizzare ciò che si è in potenza: il desiderio di divenire sempre più ciò che si è, tutto ciò che si è capaci di diventare."
+ },
+ {
+  "tag": "Maslow",
+  "q": "Secondo Maslow, i bisogni fisiologici:",
+  "opts": [
+   "Hanno l'intensità più elevata alla nascita e nel periodo successivo",
+   "Diventano più intensi nell'età adulta, quando crescono il lavoro e le responsabilità",
+   "Emergono dopo la soddisfazione dei bisogni di sicurezza",
+   "Riguardano la stima di sé e il riconoscimento da parte degli altri"
+  ],
+  "exp": "I bisogni fisiologici sono i più connessi alla sopravvivenza: la loro intensità è più elevata alla nascita e nel periodo di sviluppo immediatamente successivo. I bisogni di sicurezza emergono dopo di loro."
+ },
+ {
+  "tag": "Deci e Ryan",
+  "q": "Quali sono i tre bisogni psicologici essenziali della Teoria dell'autodeterminazione (SDT)?",
+  "opts": [
+   "Competenza, autonomia e relazioni sociali",
+   "Sicurezza, appartenenza e autorealizzazione",
+   "Estroversione, coscienziosità e apertura",
+   "Successo, prestigio e riconoscimento sociale"
+  ],
+  "exp": "Per la SDT gli esseri umani hanno una propensione innata alla crescita e sono spinti da tre bisogni psicologici essenziali: competenza, autonomia e relazioni sociali."
+ },
+ {
+  "tag": "Deci e Ryan",
+  "q": "Secondo la SDT, quando i tre bisogni fondamentali non sono soddisfatti, le persone tendono a:",
+  "opts": [
+   "Agire per avere ricompense o evitare punizioni, cioè con motivazione estrinseca",
+   "Agire per il piacere dell'attività in sé, cioè con motivazione intrinseca",
+   "Smettere di agire, finché l'ambiente non soddisfa i bisogni fisiologici",
+   "Agire per imitazione, riproducendo il comportamento dei modelli adulti più vicini"
+  ],
+  "exp": "Con i bisogni soddisfatti le persone sono motivate intrinsecamente: svolgono attività per piacere e soddisfazione personale. Se non sono soddisfatti, tendono alla motivazione estrinseca: ricompense da ottenere, punizioni da evitare."
+ },
+ {
+  "tag": "Deci e Ryan",
+  "q": "Nella SDT, l'autonomia è:",
+  "opts": [
+   "Il bisogno di sentirsi liberi di decidere e di agire in modo indipendente",
+   "Il desiderio di sentirsi abili e di padroneggiare le proprie capacità",
+   "Il bisogno di sentirsi connessi agli altri e di avere relazioni positive",
+   "La capacità di vivere da soli, senza chiedere l'aiuto degli altri"
+  ],
+  "exp": "L'autonomia è il bisogno di sentirsi liberi di prendere decisioni e di agire in modo indipendente. La competenza è il desiderio di sentirsi abili; le relazioni sociali il bisogno di sentirsi connessi agli altri."
+ },
+ {
+  "tag": "Deci e Ryan",
+  "q": "Chi ha elaborato la Teoria dell'autodeterminazione, e quando?",
+  "opts": [
+   "Edward Deci e Richard Ryan, negli anni '80",
+   "Abraham Maslow e Henry Murray, negli anni '50",
+   "Paul Costa e Robert McCrae, negli anni '60",
+   "Julian Rotter e Fritz Heider, negli anni '70"
+  ],
+  "exp": "La Self Determination Theory è stata ideata da Edward Deci e Richard Ryan negli anni '80. Esplora la motivazione umana e i fattori che la influenzano."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Personalità e temperamento": "Personalità: concetti base",
+ "Teorie della personalità": "Personalità: concetti base",
+ "Allport": "Teorie dei tratti",
+ "Eysenck": "Teorie dei tratti",
+ "Cattell": "Teorie dei tratti",
+ "Big Five": "Big Five",
+ "Kelly": "Kelly e i costrutti personali",
+ "Heider": "Locus of control e attribuzione",
+ "Rotter": "Locus of control e attribuzione",
+ "Weiner": "Locus of control e attribuzione",
+ "Motivazione": "Motivazione e bisogni",
+ "Lewin": "Motivazione e bisogni",
+ "Murray": "Motivazione e bisogni",
+ "Maslow": "Maslow e autodeterminazione",
+ "Deci e Ryan": "Maslow e autodeterminazione"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_personalita_v1';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

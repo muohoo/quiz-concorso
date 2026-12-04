@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Metacognizione e costruttivismo</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Metacognizione e costruttivismo</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Chi introduce il concetto di metacognizione, nei primi anni Settanta?",
+  "opts": [
+   "John Flavell",
+   "Ann Brown",
+   "Ellen Markman",
+   "George Kelly"
+  ],
+  "exp": "La teoria metacognitiva nasce con John Flavell, dagli studi sullo sviluppo della memoria e della metamemoria nel bambino."
+ },
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Che cosa si intende per metacognizione?",
+  "opts": [
+   "La riflessione sulla propria attività cognitiva, per monitorarla e migliorarla",
+   "La capacità di memorizzare grandi quantità di informazioni in poco tempo e senza sforzo",
+   "L'insieme delle conoscenze disciplinari che lo studente porta a scuola",
+   "La velocità con cui la mente elabora gli stimoli che arrivano dai sensi"
+  ],
+  "exp": "La metacognizione è l'attività di autoriflessione che accompagna la cognizione per monitorarla, valutarla e renderla più efficace."
+ },
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Nel modello di Flavell e Wellman (1977), su che cosa vertono le conoscenze metacognitive?",
+  "opts": [
+   "Su di sé, sul compito, sul materiale e sulle strategie",
+   "Su emozioni, motivazioni, bisogni personali e aspettative",
+   "Su percezione, attenzione, memoria e linguaggio",
+   "Su docente, compagni di classe, famiglia e scuola"
+  ],
+  "exp": "Flavell e Wellman distinguono conoscenze su di sé, sulle caratteristiche del compito, sul materiale disponibile e sulle strategie utili a svolgerlo."
+ },
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Che cosa aggiunge Flavell nel modello del cognitive monitoring?",
+  "opts": [
+   "Le esperienze metacognitive: idee e sensazioni vissute durante il compito",
+   "Le strategie di memorizzazione che lo studente impara dall'insegnante in classe",
+   "Il ruolo dei rinforzi esterni nella scelta della strategia più efficace",
+   "La misura del quoziente intellettivo come base della metacognizione"
+  ],
+  "exp": "Alle conoscenze metacognitive Flavell affianca le esperienze metacognitive. Hanno funzione di monitoraggio e controllo e confermano o ristrutturano le conoscenze. Le conoscenze dicono come si conosce; le esperienze permettono di intervenire."
+ },
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Su che cosa sposta l'attenzione il modello di Ann Brown (1987)?",
+  "opts": [
+   "Sui processi di regolazione e di controllo nei compiti complessi",
+   "Sulle conoscenze dichiarative che una persona ha sulla propria memoria",
+   "Sugli aspetti motivazionali legati all'autostima dello studente",
+   "Sulle differenze di metacognizione tra culture"
+  ],
+  "exp": "Ann Brown studia la regolazione e il controllo durante compiti complessi, come comprendere e memorizzare testi: la metacognizione agisce regolando i processi cognitivi."
+ },
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Quale di questi è un processo di controllo metacognitivo nel modello di Ann Brown?",
+  "opts": [
+   "Predire il livello della propria prestazione",
+   "Ripetere il materiale più volte fino a impararlo",
+   "Confrontare il proprio voto con i compagni",
+   "Ricevere un rinforzo esterno dopo ogni risposta"
+  ],
+  "exp": "Brown indica quattro processi: rendersi conto che c'è un problema, predire il livello della prestazione, pianificare, monitorare e guidare l'attività cognitiva."
+ },
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Che cosa aggiunge il modello di Borkowski, Johnston e Reid (1986) agli altri modelli?",
+  "opts": [
+   "Gli aspetti motivazionali, come autostima e aspettativa di efficacia",
+   "Le esperienze metacognitive vissute durante lo svolgimento del compito",
+   "La distinzione tra conoscenze sul compito e conoscenze sul materiale",
+   "Lo studio della metamemoria nei bambini dai tre ai nove anni"
+  ],
+  "exp": "Borkowski, Johnston e Reid integrano conoscenze e processi di controllo con la motivazione. La conoscenza strategica generale ha una forte componente motivazionale."
+ },
+ {
+  "tag": "Modelli della metacognizione",
+  "q": "Nel modello di Borkowski, quali funzioni hanno le procedure di acquisizione delle strategie?",
+  "opts": [
+   "Implementazione, controllo, revisione e aggiustamento",
+   "Attenzione, ritenzione, riproduzione, motivazione",
+   "Pianificazione, esecuzione, verifica, premiazione",
+   "Osservazione, imitazione, ripetizione, consolidamento"
+  ],
+  "exp": "L'implementazione aiuta ad apprendere nuove strategie, il controllo ne verifica l'efficacia, la revisione cambia strategia quando quella in uso non funziona."
+ },
+ {
+  "tag": "Fasi e processi",
+  "q": "Qual è la prima fase dell'attività metacognitiva davanti a un compito?",
+  "opts": [
+   "Comprendere la natura del compito",
+   "Scegliere la strategia adeguata",
+   "Distribuire il tempo disponibile",
+   "Valutare il risultato ottenuto"
+  ],
+  "exp": "Le fasi sono: comprendere il compito (metacomprensione), scegliere la strategia, gestire il tempo, prevedere gli esiti, controllare l'esecuzione, valutare il risultato."
+ },
+ {
+  "tag": "Fasi e processi",
+  "q": "Che cos'è la metacomprensione?",
+  "opts": [
+   "Valutare quanto si è compreso del compito: capire di aver capito",
+   "Ricordare in modo consapevole le strategie usate in compiti simili già svolti",
+   "Comprendere le spiegazioni dell'insegnante senza fare domande",
+   "Riassumere con parole proprie un testo letto in precedenza"
+  ],
+  "exp": "La metacomprensione consiste nel valutare coscienziosamente quanto si è capito del compito: capire di aver capito."
+ },
+ {
+  "tag": "Fasi e processi",
+  "q": "Durante l'esecuzione di un compito, che cosa significa regolare?",
+  "opts": [
+   "Intervenire su passaggi, tempi e risorse per cambiare percorso",
+   "Chiedersi a che punto si è arrivati rispetto alla conclusione del compito",
+   "Analizzare le ragioni di un ritardo rispetto al previsto",
+   "Valutare alla fine i punti di forza e le criticità"
+  ],
+  "exp": "Monitorare è chiedersi a che punto si è; controllare è analizzare le ragioni di ritardi o anticipi; regolare è intervenire per modificare passaggi, tempi e risorse."
+ },
+ {
+  "tag": "Metacomprensione e metamemoria",
+  "q": "Che cosa mostrano gli studi di Ellen Markman (1977) sulla metacomprensione?",
+  "opts": [
+   "I bambini più piccoli spesso non si accorgono che le istruzioni sono incomplete",
+   "I bambini più piccoli chiedono subito chiarimenti davanti a ogni incongruenza",
+   "La metacomprensione è già matura all'ingresso nella scuola primaria",
+   "La metacomprensione non cambia con l'età né con la scolarizzazione"
+  ],
+  "exp": "Davanti a istruzioni incomplete (un gioco di carte, un trucco di magia) i bambini più piccoli iniziano senza chiedere chiarimenti; i più grandi li chiedono subito."
+ },
+ {
+  "tag": "Metacomprensione e metamemoria",
+  "q": "Che cos'è la metamemoria?",
+  "opts": [
+   "La conoscenza dei propri processi di memoria",
+   "La memoria dei fatti accaduti nei primi anni di vita",
+   "La capacità di ricordare a lungo termine senza sforzo",
+   "La memoria di lavoro usata nel calcolo mentale"
+  ],
+  "exp": "La metamemoria è la riflessione sui propri processi mnestici: sapere quali compiti richiedono uno sforzo di memoria e quali fattori facilitano o ostacolano il ricordo."
+ },
+ {
+  "tag": "Metacomprensione e metamemoria",
+  "q": "Che cosa emerge dall'esperimento di Flavell sul numero di immagini che i bambini credono di poter ricordare?",
+  "opts": [
+   "Con l'età la previsione si avvicina al numero di immagini davvero ricordate",
+   "Con l'età i bambini sovrastimano sempre di più la propria memoria visiva",
+   "I bambini piccoli prevedono con precisione quante immagini ricorderanno",
+   "La previsione non cambia con l'età, mentre il ricordo diminuisce"
+  ],
+  "exp": "I bambini piccoli sovrastimano la propria memoria. Verso i 9 anni la differenza tra numero previsto e numero ricordato tende a zero."
+ },
+ {
+  "tag": "Metacomprensione e metamemoria",
+  "q": "Verso che età i bambini sanno che una lista di parole slegate è più difficile da ricordare di un racconto?",
+  "opts": [
+   "Verso i 9 anni",
+   "Verso i 3 anni",
+   "Verso i 5 anni",
+   "Verso i 14 anni"
+  ],
+  "exp": "Intorno ai 9 anni i bambini sanno che parole slegate sono più difficili di un racconto e che coppie di parole correlate si ricordano meglio. Già a 3 anni distinguono i compiti che richiedono uno sforzo di memoria."
+ },
+ {
+  "tag": "Costruttivismo",
+  "q": "Come intende la conoscenza il costruttivismo?",
+  "opts": [
+   "Il prodotto di una costruzione attiva del soggetto in interazione con l'ambiente",
+   "Un'entità oggettiva che l'insegnante trasmette intatta allo studente con la lezione",
+   "Una copia fedele della realtà esterna registrata dagli organi di senso",
+   "Un insieme di risposte apprese con il rinforzo dei comportamenti"
+  ],
+  "exp": "Per il costruttivismo la conoscenza non è oggettiva, trasmissibile e immutabile: il soggetto la costruisce attivamente in interazione con l'ambiente e con la mediazione del linguaggio."
+ },
+ {
+  "tag": "Costruttivismo",
+  "q": "Quale linguaggio di programmazione sviluppa Seymour Papert per i bambini?",
+  "opts": [
+   "LOGO",
+   "BASIC",
+   "Scratch",
+   "Pascal"
+  ],
+  "exp": "Papert, al MIT e dopo aver collaborato con Piaget, sviluppa LOGO. Per il suo costruzionismo il bambino, programmando il computer, esercita il pensiero formale e costruisce conoscenze."
+ },
+ {
+  "tag": "Costruttivismo",
+  "q": "Che cosa sostiene il costruttivismo epistemologico?",
+  "opts": [
+   "La realtà esterna esiste, ma si conosce solo attraverso una costruzione umana",
+   "La realtà esterna esiste e si conosce in modo diretto, anche se imperfetto",
+   "Non esiste una realtà indipendente: nasce dal linguaggio e dall'interazione",
+   "La realtà coincide con le sensazioni del singolo e non va oltre di esse"
+  ],
+  "exp": "Il costruttivismo epistemologico ammette una realtà indipendente, ma inconoscibile se non tramite costruzione: conta la validità e l'utilità della conoscenza, non la fedeltà. Il realismo limitato la ritiene conoscibile in parte; il costruttivismo ermeneutico la nega."
+ },
+ {
+  "tag": "Costruttivismo",
+  "q": "Quale corrente costruttivista nega l'esistenza di una realtà indipendente dall'osservatore?",
+  "opts": [
+   "Costruttivismo ermeneutico",
+   "Costruttivismo epistemologico",
+   "Realismo limitato",
+   "Realismo ingenuo"
+  ],
+  "exp": "Per il costruttivismo ermeneutico la realtà nasce dalla mediazione del linguaggio e dalla negoziazione dei significati tra osservatori."
+ },
+ {
+  "tag": "Cibernetica",
+  "q": "Che funzione ha il feedback negativo in un sistema?",
+  "opts": [
+   "Corregge gli scostamenti e mantiene stabile il sistema",
+   "Spinge il sistema a esplorare comportamenti nuovi",
+   "Interrompe ogni scambio del sistema con l'ambiente",
+   "Amplifica le differenze tra il sistema e l'ambiente"
+  ],
+  "exp": "Il feedback negativo (convergente) corregge e mantiene stabile il comportamento del sistema; il feedback positivo (divergente) permette il cambiamento."
+ },
+ {
+  "tag": "Cibernetica",
+  "q": "Che cosa distingue la cibernetica di secondo ordine da quella di primo ordine?",
+  "opts": [
+   "Include l'osservatore come parte del sistema che osserva",
+   "Studia solo i sistemi artificiali e non quelli viventi",
+   "Esclude il feedback dallo studio dei sistemi complessi",
+   "Separa in modo netto l'osservatore dal sistema studiato"
+  ],
+  "exp": "La cibernetica di primo ordine studia sistemi separati dall'osservatore; quella di secondo ordine include l'osservatore, che costruisce le proprie percezioni: l'oggettività va messa tra parentesi."
+ },
+ {
+  "tag": "Kelly e i costrutti",
+  "q": "A chi paragona Kelly ogni individuo?",
+  "opts": [
+   "A uno scienziato che formula e verifica ipotesi",
+   "A una macchina che risponde agli stimoli esterni",
+   "A un artista che crea senza seguire regole",
+   "A un giudice che applica le leggi scritte"
+  ],
+  "exp": "Per Kelly ogni persona è un uomo-scienziato: formula ipotesi sulla realtà e cerca di convalidarle o confutarle (The Psychology of Personal Constructs, 1955)."
+ },
+ {
+  "tag": "Kelly e i costrutti",
+  "q": "Che cos'è l'alternativismo costruttivo di Kelly?",
+  "opts": [
+   "La consapevolezza che esiste sempre una descrizione alternativa della realtà",
+   "La tendenza a scegliere sempre l'alternativa più sicura e meno rischiosa tra quelle possibili",
+   "Il passaggio da un costrutto all'altro senza alcun criterio di scelta",
+   "Il rifiuto di ogni descrizione della realtà diversa da quella scientifica"
+  ],
+  "exp": "Ogni descrizione della realtà è soggetta a revisione o sostituzione: ce n'è sempre una alternativa. Non esistono concetti assoluti, ma schemi utili per prevedere gli eventi."
+ },
+ {
+  "tag": "Kelly e i costrutti",
+  "q": "Che cosa afferma il postulato fondamentale di Kelly?",
+  "opts": [
+   "I processi di una persona sono canalizzati dal modo in cui anticipa gli eventi",
+   "I processi di una persona sono determinati dai rinforzi che ha ricevuto in passato",
+   "I processi di una persona dipendono dai conflitti tra pulsioni inconsce",
+   "I processi di una persona seguono stadi uguali per tutti gli individui"
+  ],
+  "exp": "Il postulato fondamentale: i processi di una persona sono canalizzati psicologicamente dalle modalità con cui anticipa gli eventi. Da esso Kelly ricava undici corollari."
+ },
+ {
+  "tag": "Kelly e i costrutti",
+  "q": "Secondo il corollario di dicotomia, quanti elementi servono almeno per determinare un costrutto?",
+  "opts": [
+   "Tre",
+   "Due",
+   "Quattro",
+   "Uno"
+  ],
+  "exp": "Servono almeno tre elementi: due simili (polo di somiglianza) e uno che si contrappone (polo di contrasto), come liscio-ruvido."
+ },
+ {
+  "tag": "Kelly e i costrutti",
+  "q": "Quale corollario di Kelly afferma che le interpretazioni degli eventi cambiano da persona a persona?",
+  "opts": [
+   "Dell'individualità",
+   "Della comunanza",
+   "Della socialità",
+   "Della costruzione"
+  ],
+  "exp": "Il corollario dell'individualità: le persone differiscono nel modo di costruire gli eventi. Quello della comunanza dice che sistemi simili producono processi simili."
+ },
+ {
+  "tag": "Kelly e i costrutti",
+  "q": "Che cosa afferma il corollario della socialità?",
+  "opts": [
+   "Si partecipa ai processi sociali di un altro se si costruisce il suo modo di costruire",
+   "Due persone con sistemi di costrutti simili hanno anche processi psicologici simili tra loro",
+   "I costrutti sono organizzati in sistemi gerarchici, dai più generali ai particolari",
+   "Una persona può avere sottosistemi di costrutti incompatibili e anticipazioni discordanti"
+  ],
+  "exp": "Per il corollario della socialità si svolge un ruolo nei processi sociali di un'altra persona se si riesce a costruire il suo modo di costruire. Le altre opzioni sono i corollari della comunanza, dell'organizzazione e della frammentazione."
+ },
+ {
+  "tag": "Von Glasersfeld",
+  "q": "Come si chiama il costruttivismo di Ernst von Glasersfeld?",
+  "opts": [
+   "Radicale",
+   "Ermeneutico",
+   "Sociale",
+   "Moderato"
+  ],
+  "exp": "Von Glasersfeld sviluppa il costruttivismo radicale, rileggendo l'epistemologia genetica di Piaget."
+ },
+ {
+  "tag": "Von Glasersfeld",
+  "q": "Che funzione ha la cognizione per il costruttivismo radicale?",
+  "opts": [
+   "Adattiva: organizza il mondo dell'esperienza, non scopre la realtà ontologica",
+   "Rappresentativa: riproduce in modo sempre più fedele la realtà esterna",
+   "Comunicativa: serve a trasmettere agli altri ciò che si è percepito",
+   "Normativa: stabilisce le regole universali che valgono per ogni soggetto"
+  ],
+  "exp": "La conoscenza si costruisce attivamente; la cognizione ha funzione adattiva e tende alla praticabilità delle azioni. Organizza il mondo esperito, ma non scopre la realtà in sé."
+ },
+ {
+  "tag": "Von Glasersfeld",
+  "q": "Per von Glasersfeld, quando si attiva l'accomodamento?",
+  "opts": [
+   "Quando l'azione non porta al risultato atteso e nasce una perturbazione",
+   "Quando l'azione porta al risultato atteso e la struttura esistente si conferma",
+   "Quando il soggetto riceve un rinforzo per la risposta corretta",
+   "Quando il soggetto riconosce una situazione già incontrata"
+  ],
+  "exp": "L'assimilazione è riconoscere una situazione, agire di conseguenza, verificare il risultato. Se il risultato non arriva, la perturbazione attiva l'accomodamento, che ridefinisce le strutture."
+ },
+ {
+  "tag": "Von Glasersfeld",
+  "q": "Come risponde von Glasersfeld all'obiezione di solipsismo?",
+  "opts": [
+   "Con il concetto di praticabilità: la conoscenza deve permettere di agire",
+   "Con l'idea che la realtà esterna si conosca in modo diretto e completo",
+   "Con la tesi che ogni conoscenza sia innata e uguale per tutti",
+   "Con il rifiuto di ogni riferimento all'esperienza fisica"
+  ],
+  "exp": "La realtà costruita deve restare ancorata ai vincoli fisici e concettuali dell'esperienza, così da consentire l'azione: è il criterio della praticabilità."
+ },
+ {
+  "tag": "Von Glasersfeld",
+  "q": "Che differenza fa von Glasersfeld tra addestramento e apprendimento?",
+  "opts": [
+   "Addestramento: cosa è utile saper fare; apprendimento: comprendere i concetti",
+   "Addestramento: comprendere i concetti; apprendimento: abilità fisiche e mentali",
+   "L'addestramento vale per gli adulti; l'apprendimento riguarda solo i bambini",
+   "L'addestramento si fa a scuola; l'apprendimento avviene sempre fuori dalla scuola"
+  ],
+  "exp": "L'addestramento è uno strumento utilitaristico (abilità, esercizi, compiti mnemonici). L'apprendimento è epistemologico: costruire una rete di relazioni e significati per comprendere i concetti."
+ },
+ {
+  "tag": "Von Glasersfeld",
+  "q": "Che cosa deve fare l'insegnante costruttivista, secondo von Glasersfeld?",
+  "opts": [
+   "Creare perturbazioni nelle strutture cognitive degli studenti",
+   "Trasferire le conoscenze in modo chiaro con la spiegazione verbale",
+   "Correggere subito come errata ogni soluzione non prevista",
+   "Far lavorare gli studenti da soli per evitare il confronto"
+  ],
+  "exp": "L'insegnante crea perturbazioni, incoraggia piccoli gruppi di confronto e monitora con discrezione, senza etichettare come errata una soluzione non prevista."
+ },
+ {
+  "tag": "Maturana",
+  "q": "Che cos'è l'autopoiesi, per Maturana e Varela?",
+  "opts": [
+   "L'organizzazione di un sistema vivente che produce di continuo se stesso",
+   "La capacità di un sistema artificiale di copiare in tutto un sistema vivente",
+   "La tendenza di un cristallo a crescere conservando la propria forma",
+   "L'adattamento di una specie all'ambiente attraverso la selezione"
+  ],
+  "exp": "Un sistema è vivente se ha un'organizzazione autopoietica (auto-creazione): una rete di produzione di componenti che rigenerano la rete stessa. I cristalli, non viventi, non si riproducono così."
+ },
+ {
+  "tag": "Maturana",
+  "q": "Che cosa indica il determinismo strutturale di Maturana?",
+  "opts": [
+   "Le risposte di un individuo dipendono dalla sua struttura biologica",
+   "Le risposte di un individuo dipendono solo dagli stimoli ambientali",
+   "La struttura sociale determina il comportamento di ogni individuo",
+   "La struttura della lingua determina il pensiero di chi la parla"
+  ],
+  "exp": "Le risposte adattive di un individuo sono determinate dalla sua struttura; l'ambiente perturba e attiva, ma non determina la risposta."
+ },
+ {
+  "tag": "Maturana",
+  "q": "Come si chiama l'apprendimento legato all'esperienza del singolo essere vivente?",
+  "opts": [
+   "Ontogenetico",
+   "Filogenetico",
+   "Strutturale",
+   "Vicario"
+  ],
+  "exp": "L'apprendimento ontogenetico riguarda lo sviluppo e l'esperienza del singolo; quello filogenetico i comportamenti innati, comuni alla specie e maturati nell'evoluzione."
+ },
+ {
+  "tag": "Maturana",
+  "q": "Che cosa indica il concetto di multiverso, nella prospettiva di Maturana?",
+  "opts": [
+   "Molti domini di realtà, uno per osservatore, ugualmente validi",
+   "Un'unica realtà oggettiva, uguale per tutti gli osservatori umani",
+   "La somma delle conoscenze scientifiche prodotte da una cultura",
+   "La pluralità delle lingue parlate all'interno di una stessa comunità"
+  ],
+  "exp": "Al posto di un universo oggettivo, il multiverso: ogni osservatore opera distinzioni e crea il proprio dominio di realtà; tutti i domini sono ugualmente validi (oggettività tra parentesi)."
+ },
+ {
+  "tag": "Von Foerster",
+  "q": "Che cos'è la cognizione per Heinz von Foerster?",
+  "opts": [
+   "Computare descrizioni di descrizioni: un ciclo ricorsivo dell'osservatore",
+   "Registrare in modo fedele una realtà esterna indipendente dall'osservatore",
+   "Eseguire calcoli numerici su dati che arrivano dagli organi di senso",
+   "Ripetere risposte apprese finché diventano automatiche"
+  ],
+  "exp": "In On Constructing a Reality (1973) cognizione è computare una realtà, dove computare vuol dire riflettere e osservare: elaborazioni ricorsive delle sensazioni, opera dell'osservatore."
+ },
+ {
+  "tag": "Von Foerster",
+  "q": "Che cosa critica von Foerster con l'immagine dell'imbuto di Norimberga?",
+  "opts": [
+   "L'idea che il sapere si versi dall'insegnante nella testa dell'alunno",
+   "L'idea che lo studente costruisca da solo le proprie conoscenze",
+   "L'uso delle tecnologie per rendere più veloce l'insegnamento",
+   "L'abitudine di far lavorare gli studenti in gruppo e non da soli"
+  ],
+  "exp": "Von Foerster rifiuta la conoscenza come prodotto da versare: è un processo dinamico. Il linguaggio deve servire al soggetto per conoscere, non per ricevere strutture già confezionate."
+ },
+ {
+  "tag": "Von Foerster",
+  "q": "Che cos'è una macchina banale, per von Foerster?",
+  "opts": [
+   "Un sistema prevedibile, in cui a ogni input corrisponde sempre lo stesso output",
+   "Un sistema la cui risposta dipende dallo stato interno e dalla sua storia precedente",
+   "Un sistema vivente che produce di continuo i propri componenti",
+   "Un sistema che apprende dai propri errori e cambia comportamento"
+  ],
+  "exp": "La macchina banale (un interruttore) ha un rapporto fisso tra input e output. La macchina non banale, come l'essere umano, risponde secondo lo stato interno: è imprevedibile. La scuola tradizionale banalizza gli studenti."
+ },
+ {
+  "tag": "Von Foerster",
+  "q": "Che cosa sono le domande illegittime, per von Foerster?",
+  "opts": [
+   "Domande di cui chi le pone conosce già la risposta",
+   "Domande offensive o fuori luogo rispetto alla lezione",
+   "Domande a cui nessuno potrà mai dare una risposta",
+   "Domande poste dagli studenti senza il permesso del docente"
+  ],
+  "exp": "Le domande illegittime chiedono di riprodurre un sapere già noto a chi le pone. Le domande legittime hanno una risposta ancora sconosciuta e stimolano la ricerca. Per von Foerster l'educazione è imparare a formulare domande legittime."
+ },
+ {
+  "tag": "Von Foerster",
+  "q": "Quale di questi è uno dei tre asserti costruttivisti di von Foerster sull'educazione?",
+  "opts": [
+   "A sta meglio quando B sta meglio",
+   "Ognuno impara solo per sé stesso",
+   "L'educazione è un privilegio di pochi",
+   "Vince chi risponde come il docente"
+  ],
+  "exp": "I tre asserti: l'educazione non è un diritto né un privilegio, ma una necessità; l'educazione è imparare a formulare domande legittime; A sta meglio quando B sta meglio, in una prospettiva collaborativa."
+ },
+ {
+  "tag": "Von Foerster",
+  "q": "Nell'esperimento sulle associazioni di parole, come accoppiano le parole i bambini rispetto agli adulti?",
+  "opts": [
+   "Per legami di senso e di esperienza, come mela-mangiare",
+   "Per categoria grammaticale, come verbi con verbi",
+   "Per lunghezza della parola, dalla più corta alla più lunga",
+   "Per ordine alfabetico, come insegnato a scuola"
+  ],
+  "exp": "Gli adulti formano coppie per categoria sintattica (mela-formaggio, mangiare-portare); i bambini per legami semantici e percettivi (mela-mangiare, zucchero-dolce). La scuola tradizionale tende a inibire questa creatività."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Modelli della metacognizione": "Modelli della metacognizione",
+ "Fasi e processi": "Fasi e processi",
+ "Metacomprensione e metamemoria": "Metacomprensione e metamemoria",
+ "Costruttivismo": "Costruttivismo",
+ "Cibernetica": "Cibernetica",
+ "Kelly e i costrutti": "Kelly e i costrutti",
+ "Von Glasersfeld": "Von Glasersfeld",
+ "Maturana": "Maturana",
+ "Von Foerster": "Von Foerster"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_metacognizione_v1';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Jean Piaget e lo sviluppo cognitivo</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Jean Piaget e lo sviluppo cognitivo</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Epistemologia e metodo",
+  "q": "Come si chiama la disciplina fondata da Piaget per studiare come si costruisce la conoscenza?",
+  "opts": [
+   "Epistemologia genetica",
+   "Psicologia culturale",
+   "Embriologia mentale",
+   "Psicologia dei costrutti"
+  ],
+  "exp": "Piaget dichiara che il suo fine non è psicologico né pedagogico, ma epistemologico: l'epistemologia genetica studia come la conoscenza si costruisce, in un processo continuo di adattamento all'ambiente."
+ },
+ {
+  "tag": "Epistemologia e metodo",
+  "q": "Che cosa intende Piaget quando definisce l'associazionismo \"genesi senza struttura\"?",
+  "opts": [
+   "Spiega la conoscenza come somma di sensazioni, senza strutture",
+   "Descrive forme percettive stabili, senza spiegare da dove nascono",
+   "Considera innate tutte le strutture della mente umana adulta",
+   "Nega che la conoscenza abbia una storia nello sviluppo"
+  ],
+  "exp": "Per l'associazionismo si conosce attraverso sensazioni che, associate, danno percezioni: c'è genesi, ma non struttura. La Gestalt, al contrario, studia forme percettive senza spiegarne l'origine: struttura senza genesi."
+ },
+ {
+  "tag": "Epistemologia e metodo",
+  "q": "Quale metodo d'indagine usa Piaget, combinando osservazione e intervista?",
+  "opts": [
+   "Il metodo clinico",
+   "Il metodo sperimentale",
+   "Il metodo introspettivo",
+   "Il metodo longitudinale"
+  ],
+  "exp": "Nel metodo clinico Piaget presenta un problema e, con domande mirate, ricostruisce il ragionamento che porta il bambino alla risposta, giusta o sbagliata."
+ },
+ {
+  "tag": "Epistemologia e metodo",
+  "q": "Su chi Piaget compie le prime osservazioni sistematiche dello sviluppo del pensiero?",
+  "opts": [
+   "Sui suoi tre figli",
+   "Sugli alunni di Ginevra",
+   "Sui pazienti di Zurigo",
+   "Sui bambini di un orfanotrofio"
+  ],
+  "exp": "Piaget osserva in modo sistematico i suoi tre figli, adottando metodi diversi secondo l'età: osservazione continua fino ai tre anni, metodo critico con situazioni di gioco dai quattro anni."
+ },
+ {
+  "tag": "Epistemologia e metodo",
+  "q": "Che ruolo ha l'adulto nello sviluppo, secondo Piaget?",
+  "opts": [
+   "Prepara l'ambiente, ma non può accelerare le fasi dello sviluppo",
+   "Accelera le fasi dello sviluppo con un insegnamento anticipato e intensivo",
+   "Trasmette al bambino le strutture logiche già formate",
+   "Corregge ogni errore del bambino prima che si consolidi"
+  ],
+  "exp": "Per Piaget tempi e successione delle fasi sono immodificabili: l'adulto prepara l'ambiente alla loro comparsa. L'intelligenza è frutto del lavoro attivo del bambino; il fulcro è il far fare, come nell'attivismo pedagogico."
+ },
+ {
+  "tag": "Adattamento ed equilibrazione",
+  "q": "Che cos'è l'assimilazione, per Piaget?",
+  "opts": [
+   "Integrare i nuovi dati negli schemi mentali già presenti",
+   "Modificare gli schemi esistenti per adattarli a dati nuovi",
+   "Ripetere un'azione che ha prodotto un risultato interessante",
+   "Imitare un modello osservato anche a distanza di tempo"
+  ],
+  "exp": "Con l'assimilazione il soggetto incorpora i dati dell'esperienza negli schemi che già possiede; con l'accomodamento modifica gli schemi per integrare ciò che non si adatta."
+ },
+ {
+  "tag": "Adattamento ed equilibrazione",
+  "q": "Per Piaget, assimilazione e accomodamento sono processi attivi o passivi?",
+  "opts": [
+   "Entrambi attivi: il soggetto agisce sia integrando i dati sia modificando gli schemi",
+   "Assimilazione passiva e accomodamento attivo, perché solo il secondo cambia gli schemi",
+   "Assimilazione attiva e accomodamento passivo, perché il secondo lo impone l'ambiente",
+   "Entrambi passivi: dipendono dagli stimoli che l'ambiente presenta al bambino"
+  ],
+  "exp": "Per Piaget il soggetto è sempre attivo: nell'assimilazione interpreta i dati con i propri schemi, nell'accomodamento li modifica. Alcuni manuali chiamano passiva l'assimilazione, ma è una semplificazione: entrambi i processi sono attività del soggetto."
+ },
+ {
+  "tag": "Adattamento ed equilibrazione",
+  "q": "Che cosa produce, per Piaget, l'interazione tra assimilazione e accomodamento?",
+  "opts": [
+   "L'equilibrazione, che porta a crescere",
+   "La maturazione del sistema nervoso centrale",
+   "Il rinforzo dei comportamenti più corretti",
+   "La trasmissione sociale delle conoscenze"
+  ],
+  "exp": "Dall'alternarsi di assimilazione e accomodamento nasce l'equilibrazione: ogni squilibrio provocato dall'esperienza si supera con un equilibrio a un livello superiore. È il motore dello sviluppo."
+ },
+ {
+  "tag": "Adattamento ed equilibrazione",
+  "q": "Come definisce Piaget l'intelligenza?",
+  "opts": [
+   "Un adattamento all'ambiente",
+   "Una dote innata e stabile",
+   "Una somma di riflessi appresi",
+   "Un prodotto del linguaggio"
+  ],
+  "exp": "Per Piaget l'intelligenza è una forma di adattamento all'ambiente, che avviene con assimilazione e accomodamento. Non compare con il linguaggio, ma lo precede, in continuità con l'attività senso-motoria."
+ },
+ {
+  "tag": "Adattamento ed equilibrazione",
+  "q": "Quali caratteristiche hanno gli stadi dello sviluppo cognitivo per Piaget?",
+  "opts": [
+   "Universali e sequenziali: ogni stadio deriva dal precedente e lo integra",
+   "Diversi da cultura a cultura e percorribili in un ordine qualsiasi, a scelta del bambino",
+   "Indipendenti l'uno dall'altro e legati solo all'età anagrafica",
+   "Fissati alla nascita dal patrimonio genetico di ogni individuo"
+  ],
+  "exp": "Gli stadi sono universali (tutti i bambini li attraversano in modo simile), sequenziali (ognuno deriva dal precedente, lo incorpora e lo trasforma; l'ordine non si inverte) e in parte legati a componenti biologiche."
+ },
+ {
+  "tag": "Adattamento ed equilibrazione",
+  "q": "Perché si parla di embriologia mentale a proposito di Piaget?",
+  "opts": [
+   "I concetti si sviluppano uno alla volta, come l'embrione prende forma",
+   "La mente del feto possiede già tutti i concetti che il bambino userà da adulto",
+   "Il pensiero dipende dallo sviluppo degli organi durante la gravidanza",
+   "Le conoscenze passano dalla madre al figlio prima della nascita"
+  ],
+  "exp": "Come l'embrione si sviluppa poco a poco fino ad assumere le fattezze del corpo, così concetti e processi mentali si sviluppano uno alla volta fino alla massima maturazione, attraverso stadi."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Fino a che età dura lo stadio senso-motorio?",
+  "opts": [
+   "Fino ai 2 anni circa",
+   "Fino ai 6 mesi",
+   "Fino ai 4 anni",
+   "Fino ai 7 anni"
+  ],
+  "exp": "Lo stadio senso-motorio va dalla nascita ai 18-24 mesi e si divide in sei fasi; il bambino comprende il mondo coordinando esperienze sensoriali e azioni motorie."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Che cosa caratterizza la prima fase dello stadio senso-motorio (primo mese)?",
+  "opts": [
+   "I riflessi innati, come la suzione",
+   "Le reazioni circolari secondarie",
+   "La coordinazione tra mezzi e fini",
+   "L'imitazione differita nel tempo"
+  ],
+  "exp": "Nel primo mese ci sono i riflessi innati (suzione, rooting, prensione, movimenti oculari): sono i primi schemi senso-motori."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Che cosa sono le reazioni circolari primarie (1-4 mesi)?",
+  "opts": [
+   "Ripetizioni di azioni sul proprio corpo che diventano le prime abitudini",
+   "Ripetizioni di azioni sugli oggetti esterni per riprodurne un effetto interessante",
+   "Variazioni intenzionali delle azioni per esplorare effetti nuovi",
+   "Combinazioni mentali di schemi senza bisogno di agire"
+  ],
+  "exp": "Nelle reazioni circolari primarie il bambino ripete azioni centrate sul proprio corpo (come afferrare-succhiare): si consolidano in schemi e abitudini. Le secondarie riguardano gli oggetti; le terziarie esplorano variazioni nuove."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Un bambino scuote un sonaglio e, sentito il suono, ripete l'azione. Di quale fase si tratta?",
+  "opts": [
+   "Reazioni circolari secondarie",
+   "Reazioni circolari primarie",
+   "Reazioni circolari terziarie",
+   "Riflessi innati"
+  ],
+  "exp": "Tra i 4 e gli 8 mesi il bambino ripete azioni sugli oggetti per riprodurre un effetto interessante, anche senza capire ancora la relazione tra azione e risultato."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Che cosa compare nella fase della coordinazione mezzi-fine (8-12 mesi)?",
+  "opts": [
+   "I primi movimenti intenzionali diretti a uno scopo",
+   "Le prime parole e il gioco del far finta con gli oggetti",
+   "I primi riflessi di suzione e di prensione della mano",
+   "La capacità di ragionare per ipotesi astratte"
+  ],
+  "exp": "Tra gli 8 e i 12 mesi il bambino usa schemi noti come mezzi per uno scopo: tira una coperta per avvicinare il giocattolo. Cerca anche gli oggetti che spariscono."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Come esplora il mondo il bambino nella fase delle reazioni circolari terziarie (12-18 mesi)?",
+  "opts": [
+   "Con schemi nuovi, per tentativi ed errori",
+   "Con i soli riflessi presenti fin dalla nascita",
+   "Con ragionamenti ipotetici e deduttivi",
+   "Con il linguaggio e le domande agli adulti"
+  ],
+  "exp": "Tra i 12 e i 18 mesi il bambino sperimenta: varia le azioni per scoprire nuovi mezzi e risolve piccoli problemi per tentativi ed errori, per esempio usando un bastone per prendere un giocattolo."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Quale conquista chiude lo stadio senso-motorio, tra i 18 e i 24 mesi?",
+  "opts": [
+   "La funzione simbolica",
+   "La reversibilità",
+   "La conservazione",
+   "Il pensiero ipotetico"
+  ],
+  "exp": "Nella sesta fase compare la funzione simbolica: il bambino rappresenta mentalmente oggetti ed eventi assenti. Ne nascono il gioco simbolico, l'imitazione differita e il linguaggio, e la piena permanenza dell'oggetto."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Che cos'è la permanenza dell'oggetto?",
+  "opts": [
+   "Sapere che gli oggetti esistono anche fuori dal campo percettivo",
+   "Ricordare per anni la forma di un oggetto visto una sola volta da piccoli",
+   "Preferire sempre gli stessi oggetti durante il gioco",
+   "Riconoscere un oggetto anche quando cambia di colore"
+  ],
+  "exp": "È la consapevolezza che gli oggetti continuano a esistere anche quando non si vedono. Si consolida verso la fine dello stadio senso-motorio."
+ },
+ {
+  "tag": "Stadio senso-motorio",
+  "q": "Come si chiama la capacità di imitare un modello a distanza di tempo?",
+  "opts": [
+   "Imitazione differita",
+   "Reazione circolare",
+   "Aspettativa passiva",
+   "Ragionamento trasduttivo"
+  ],
+  "exp": "Nell'imitazione differita il bambino riproduce le azioni di un modello anche quando non è presente: segno che ne conserva una rappresentazione interna."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "In quali due fasi si divide lo stadio preoperatorio?",
+  "opts": [
+   "Preconcettuale e intuitiva",
+   "Simbolica e operatoria",
+   "Egocentrica e sociale",
+   "Concreta e formale"
+  ],
+  "exp": "Lo stadio preoperatorio (2-7 anni) comprende la fase preconcettuale (2-4 anni) e quella del pensiero intuitivo (4-7 anni). Alcuni studiosi considerano il pensiero intuitivo uno stadio a sé."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "Che cos'è l'egocentrismo intellettuale?",
+  "opts": [
+   "L'incapacità di considerare punti di vista diversi dal proprio",
+   "La tendenza a pensare solo ai propri bisogni materiali e ai propri desideri",
+   "La convinzione che gli oggetti siano costruiti dall'uomo",
+   "La capacità di riflettere sui propri pensieri"
+  ],
+  "exp": "Il bambino preoperatorio percepisce il mondo solo dalla sua prospettiva e crede che tutti pensino come lui. L'esperimento delle tre montagne lo dimostra."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "Un bambino dice che il sasso nel fiume sente freddo. Che cosa manifesta?",
+  "opts": [
+   "Animismo",
+   "Artificialismo",
+   "Finalismo",
+   "Sincretismo"
+  ],
+  "exp": "L'animismo attribuisce vita, coscienza ed emozioni a oggetti inanimati. L'artificialismo pensa la natura costruita dall'uomo; il finalismo la pensa fatta per soddisfare i bisogni umani."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "Che cosa indica l'artificialismo infantile?",
+  "opts": [
+   "La convinzione che gli elementi naturali siano opera dell'uomo",
+   "La tendenza ad attribuire vita agli oggetti inanimati",
+   "La capacità di costruire giocattoli con materiali di recupero",
+   "La preferenza per i giochi con oggetti artificiali"
+  ],
+  "exp": "Per l'artificialismo le cose naturali sono costruite dall'uomo: qualcuno ha creato le stelle e le ha lanciate in cielo, ha scavato i laghi e li ha riempiti d'acqua."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "In quale periodo compare l'artificialismo infantile, secondo Piaget?",
+  "opts": [
+   "Nel preoperatorio, e si attenua nell'operatorio concreto",
+   "Alla fine dell'operatorio concreto, dopo l'animismo",
+   "Nello stadio senso-motorio, con la funzione simbolica",
+   "Nell'operatorio formale, con il pensiero ipotetico"
+  ],
+  "exp": "L'artificialismo nasce nel pensiero preoperatorio, insieme ad animismo e finalismo, come effetto dell'egocentrismo. Piaget ne descrive le fasi: artificialismo mitologico (circa 4-7 anni), tecnico (circa 7-10 anni, misto a spiegazioni naturali), poi spiegazioni sempre più naturali. Non segue l'animismo: i due convivono."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "Che cos'è il ragionamento trasduttivo?",
+  "opts": [
+   "Un ragionamento che va dal particolare al particolare, con nessi causali inesistenti",
+   "Un ragionamento che va dal particolare al generale, a partire da molti casi concreti",
+   "Un ragionamento che va dal generale al particolare, secondo il sillogismo",
+   "Un ragionamento che formula ipotesi e le verifica isolando le variabili"
+  ],
+  "exp": "Nel pensiero trasduttivo il bambino collega casi particolari con relazioni causali inesistenti: il vento soffia per spostare le nuvole, l'erba cresce per far mangiare le mucche."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "Davanti all'acqua versata in un bicchiere più alto e stretto, il bambino preoperatorio dice che ce n'è di più. Perché?",
+  "opts": [
+   "Si centra su un aspetto e non sa invertire l'azione",
+   "Non ha ancora acquisito la piena permanenza dell'oggetto",
+   "Vuole compiacere l'adulto che gli pone la domanda",
+   "Ha già raggiunto il pensiero ipotetico-deduttivo"
+  ],
+  "exp": "Il bambino centra l'attenzione sul livello dell'acqua (centrazione) e non riesce a ripercorrere a ritroso il travaso (irreversibilità): non ha ancora la conservazione della quantità."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "Che cosa dimostra l'esperimento delle tre montagne?",
+  "opts": [
+   "L'egocentrismo intellettuale del bambino preoperatorio",
+   "La permanenza dell'oggetto nel bambino di un anno",
+   "Il pensiero ipotetico-deduttivo dell'adolescente",
+   "La conservazione del numero nel bambino di 8 anni"
+  ],
+  "exp": "Il bambino deve indicare come vede le montagne una bambola posta in un'altra posizione. Il bambino preoperatorio sceglie la propria vista: non sa assumere un'altra prospettiva."
+ },
+ {
+  "tag": "Stadio preoperatorio",
+  "q": "Che cos'è la centrazione?",
+  "opts": [
+   "Concentrarsi su un solo aspetto appariscente di una situazione",
+   "Mettere sé stessi al centro di ogni gioco con i coetanei e con gli adulti",
+   "Riunire concetti diversi senza alcun nesso logico",
+   "Ordinare gli oggetti dal più piccolo al più grande"
+  ],
+  "exp": "La centrazione è la focalizzazione su un solo dettaglio percettivo, ignorando le altre dimensioni. Con il decentramento, nello stadio operatorio concreto, il bambino coordina più aspetti."
+ },
+ {
+  "tag": "Stadio operatorio concreto",
+  "q": "Quale acquisizione segna l'ingresso nello stadio operatorio concreto (7-11 anni)?",
+  "opts": [
+   "Gli schemi d'azione interiorizzati e reversibili",
+   "La comparsa della funzione simbolica e del gioco",
+   "Il ragionamento su ipotesi astratte e possibili",
+   "La piena permanenza dell'oggetto nascosto"
+  ],
+  "exp": "Le operazioni concrete sono azioni interiorizzate, coordinate e reversibili, applicate a oggetti reali. Il pensiero su ipotesi astratte arriva nello stadio formale."
+ },
+ {
+  "tag": "Stadio operatorio concreto",
+  "q": "Che cosa significa reversibilità del pensiero?",
+  "opts": [
+   "Capire che un'operazione si annulla con quella inversa",
+   "Tornare indietro a uno stadio precedente dello sviluppo",
+   "Cambiare idea a seconda di chi pone la domanda",
+   "Ricordare un evento nell'ordine opposto a quello reale"
+  ],
+  "exp": "Reversibilità è capire che un'azione si annulla con l'azione inversa, e tenere insieme due pensieri. Il bambino sa che la pallina di plastilina schiacciata si può ricomporre."
+ },
+ {
+  "tag": "Stadio operatorio concreto",
+  "q": "Che cos'è la conservazione?",
+  "opts": [
+   "Capire che quantità, massa e numero non cambiano con la forma",
+   "Conservare nella memoria le esperienze vissute nei primi anni di vita",
+   "Mantenere nel tempo le abitudini apprese in famiglia",
+   "Tenere separati gli oggetti di classi diverse"
+  ],
+  "exp": "La conservazione è la comprensione che le proprietà fondamentali della materia restano le stesse quando cambia l'aspetto esteriore. È una conquista dello stadio operatorio concreto."
+ },
+ {
+  "tag": "Stadio operatorio concreto",
+  "q": "Che cosa verifica l'esperimento delle perle (15 rosse e 5 bianche, tutte di legno)?",
+  "opts": [
+   "L'inclusione delle classi",
+   "La conservazione del peso",
+   "La permanenza dell'oggetto",
+   "L'isolamento delle variabili"
+  ],
+  "exp": "Alla domanda se una collana con tutte le perle rosse sia più lunga di una con tutte le perle di legno, il bambino preoperatorio sceglie le rosse. Il bambino operatorio coordina colore e materiale: capisce che le rosse sono una sottoclasse di quelle di legno."
+ },
+ {
+  "tag": "Stadio operatorio concreto",
+  "q": "Che cos'è la seriazione?",
+  "opts": [
+   "Ordinare elementi lungo una scala, come lunghezza o peso",
+   "Raggruppare elementi in classi secondo un criterio comune",
+   "Ripetere un'azione molte volte per consolidarla",
+   "Imitare in sequenza le azioni di un modello"
+  ],
+  "exp": "La seriazione ordina gli elementi lungo una dimensione e permette l'inferenza transitiva: se A è maggiore di B e B di C, allora A è maggiore di C."
+ },
+ {
+  "tag": "Stadio operatorio concreto",
+  "q": "Quale tipo di gioco caratterizza lo stadio operatorio concreto?",
+  "opts": [
+   "Il gioco di regole",
+   "Il gioco di esercizio",
+   "Il gioco simbolico",
+   "Il gioco solitario"
+  ],
+  "exp": "Passando dall'egocentrismo alla comprensione del punto di vista altrui, il bambino accetta e rispetta le regole condivise: calcio, nascondino, giochi da tavolo. Il gioco simbolico è tipico del preoperatorio, quello di esercizio del senso-motorio."
+ },
+ {
+  "tag": "Stadio operatorio formale",
+  "q": "Quale forma di pensiero compare nello stadio operatorio formale?",
+  "opts": [
+   "Ipotetico-deduttiva",
+   "Trasduttiva",
+   "Intuitiva",
+   "Senso-motoria"
+  ],
+  "exp": "Dagli 11 anni il ragazzo formula ipotesi (se... allora) su situazioni possibili e ne ricava deduzioni logiche, senza bisogno dell'esperienza diretta."
+ },
+ {
+  "tag": "Stadio operatorio formale",
+  "q": "Che cosa mostra l'esperimento del pendolo nello stadio formale?",
+  "opts": [
+   "La capacità di variare un fattore alla volta, tenendo fissi gli altri",
+   "La capacità di ordinare i pesi del pendolo dal più leggero al più pesante",
+   "La capacità di capire che il filo non cambia lunghezza",
+   "La capacità di imitare con precisione il movimento osservato"
+  ],
+  "exp": "Per capire da che cosa dipende l'oscillazione, l'adolescente isola le variabili (lunghezza, peso, spinta) e le controlla una alla volta: è il metodo sperimentale."
+ },
+ {
+  "tag": "Stadio operatorio formale",
+  "q": "Che cosa caratterizza l'egocentrismo dell'adolescente?",
+  "opts": [
+   "La convinzione che il mondo debba adeguarsi ai propri sistemi ideali",
+   "L'incapacità di vedere le montagne dal punto di vista della bambola",
+   "La tendenza ad attribuire vita a tutti gli oggetti che si muovono",
+   "Il rifiuto di partecipare ai giochi con regole condivise"
+  ],
+  "exp": "L'egocentrismo adolescenziale (detto anche metafisico) è la convinzione che la realtà debba conformarsi alla forza delle proprie teorie e ideali. Tende a dissolversi con il raggiungimento di un equilibrio interiore."
+ },
+ {
+  "tag": "Stadio operatorio formale",
+  "q": "Che cos'è la logica proposizionale nello stadio formale?",
+  "opts": [
+   "Valutare la coerenza di un ragionamento a prescindere dal contenuto",
+   "Raggruppare oggetti concreti in base a un attributo comune e visibile",
+   "Esprimere desideri e bisogni con frasi sempre più complesse",
+   "Riconoscere le cause di un evento osservato direttamente"
+  ],
+  "exp": "L'adolescente giudica la correttezza formale di sillogismi e ragionamenti anche quando le premesse sono false o controfattuali: il pensiero si svincola dagli oggetti concreti."
+ },
+ {
+  "tag": "Piaget e Vygotskij",
+  "q": "Che cosa sostiene Piaget sul rapporto tra apprendimento e sviluppo, a differenza di Vygotskij?",
+  "opts": [
+   "Lo sviluppo precede l'apprendimento, e l'insegnamento deve rispettarne i tempi",
+   "L'apprendimento precede lo sviluppo e lavora nella zona di sviluppo prossimale",
+   "Apprendimento e sviluppo coincidono e procedono sempre di pari passo",
+   "L'apprendimento sociale determina da solo lo sviluppo cognitivo"
+  ],
+  "exp": "Per Piaget il lavoro pedagogico si adegua alla maturità cognitiva del bambino. Per Vygotskij l'educatore lavora sulle potenzialità, nella zona di sviluppo prossimale, e l'apprendimento traina lo sviluppo."
+ },
+ {
+  "tag": "Piaget e Vygotskij",
+  "q": "Che cosa rappresenta il linguaggio egocentrico per Piaget?",
+  "opts": [
+   "Un segno dell'egocentrismo, destinato a scomparire",
+   "Uno strumento per guidare l'azione, che si interiorizza",
+   "La prima forma di linguaggio sociale e comunicativo",
+   "Un ritardo dello sviluppo da trattare con logopedia"
+  ],
+  "exp": "Per Piaget il linguaggio egocentrico riflette l'incapacità di assumere il punto di vista altrui e scompare verso i 7 anni. Per Vygotskij invece guida l'azione e diventa linguaggio interiore."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Epistemologia e metodo": "Epistemologia e metodo",
+ "Adattamento ed equilibrazione": "Adattamento ed equilibrazione",
+ "Stadio senso-motorio": "Stadio senso-motorio",
+ "Stadio preoperatorio": "Stadio preoperatorio",
+ "Stadio operatorio concreto": "Stadio operatorio concreto",
+ "Stadio operatorio formale": "Stadio operatorio formale",
+ "Piaget e Vygotskij": "Piaget e Vygotskij"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_piaget_v1';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

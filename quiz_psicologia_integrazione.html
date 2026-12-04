@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Psicologia: scuole storiche, persona, sviluppo atipico</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Psicologia: scuole storiche, persona, sviluppo atipico</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Strutturalismo",
+  "q": "In quale città e in quale anno Wilhelm Wundt apre il primo laboratorio di psicologia?",
+  "opts": [
+   "Lipsia, 1879",
+   "Vienna, 1900",
+   "Berlino, 1912",
+   "Cambridge, 1890"
+  ],
+  "exp": "Wundt apre il laboratorio all'Università di Lipsia nel 1879: è la data simbolica della psicologia scientifica."
+ },
+ {
+  "tag": "Strutturalismo",
+  "q": "Che cosa faceva il soggetto addestrato negli esperimenti di introspezione di Wundt?",
+  "opts": [
+   "Descriveva le proprie esperienze coscienti per individuarne le componenti",
+   "Associava liberamente le parole e le immagini che gli venivano in mente",
+   "Interpretava macchie d'inchiostro prive di una forma definita e precisa",
+   "Risolveva problemi pratici mentre uno sperimentatore lo osservava"
+  ],
+  "exp": "L'introspezione, che Wundt chiama percezione interna: il soggetto addestrato descrive l'esperienza per scomporla nei suoi elementi. Libere associazioni e macchie d'inchiostro appartengono alla psicoanalisi e ai test proiettivi."
+ },
+ {
+  "tag": "Strutturalismo",
+  "q": "Chi, allievo di Wundt, porta la psicologia sperimentale negli Stati Uniti e dà al sistema il nome di strutturalismo?",
+  "opts": [
+   "Edward Titchener",
+   "William James",
+   "John B. Watson",
+   "Max Wertheimer"
+  ],
+  "exp": "Titchener scompone l'esperienza cosciente in elementi: sensazioni, immagini, stati affettivi. Lo strutturalismo si esaurisce con la sua morte nel 1927."
+ },
+ {
+  "tag": "Strutturalismo",
+  "q": "Per Wundt l'oggetto della psicologia è:",
+  "opts": [
+   "l'esperienza cosciente immediata",
+   "il comportamento osservabile",
+   "l'inconscio e le sue pulsioni",
+   "la funzione adattiva della mente"
+  ],
+  "exp": "Wundt distingue l'esperienza immediata, oggetto della psicologia, da quella mediata delle scienze fisiche. Il comportamento è l'oggetto del comportamentismo, la funzione quello del funzionalismo."
+ },
+ {
+  "tag": "Strutturalismo",
+  "q": "Qual è il limite principale riconosciuto al metodo introspettivo?",
+  "opts": [
+   "La soggettività: osservatori diversi descrivono la stessa esperienza in modi diversi",
+   "L'artificialità: le condizioni di laboratorio alterano le sensazioni che il soggetto descrive",
+   "La lentezza: i resoconti dei soggetti richiedono troppo tempo per essere confrontati",
+   "La parzialità: il metodo studia le sensazioni ma esclude la volontà e i sentimenti"
+  ],
+  "exp": "L'introspezione resta soggettiva anche con soggetti addestrati: è la critica da cui partono comportamentismo e Gestalt."
+ },
+ {
+  "tag": "Funzionalismo",
+  "q": "Quale domanda guida il funzionalismo di William James?",
+  "opts": [
+   "A che cosa servono la mente e il comportamento",
+   "Di quali elementi è composta la coscienza",
+   "Quali pulsioni inconsce muovono la persona",
+   "Come si percepiscono le forme nel loro insieme"
+  ],
+  "exp": "Il funzionalismo studia la funzione adattiva dei processi mentali, sotto l'influenza di Darwin. Gli elementi della coscienza sono la domanda dello strutturalismo."
+ },
+ {
+  "tag": "Funzionalismo",
+  "q": "Quale teoria influenza in modo decisivo il funzionalismo?",
+  "opts": [
+   "La selezione naturale di Darwin",
+   "La psicoanalisi di Freud",
+   "Il condizionamento di Pavlov",
+   "L'idealismo di Hegel"
+  ],
+  "exp": "James accetta la teoria di Darwin: i processi mentali esistono perché aiutano l'organismo ad adattarsi all'ambiente."
+ },
+ {
+  "tag": "Funzionalismo",
+  "q": "Insieme a William James, fra i fondatori del funzionalismo c'è:",
+  "opts": [
+   "John Dewey",
+   "Edward Titchener",
+   "Wolfgang Köhler",
+   "Ulric Neisser"
+  ],
+  "exp": "James, Dewey e Peirce fondano il funzionalismo. Dewey ne porta le idee nella pedagogia attiva."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Quale dei seguenti studiosi NON è fra i fondatori della psicologia della Gestalt?",
+  "opts": [
+   "Edward Titchener",
+   "Max Wertheimer",
+   "Kurt Koffka",
+   "Wolfgang Köhler"
+  ],
+  "exp": "Wertheimer, Koffka e Köhler fondano la Gestalt dal 1912. Titchener è lo strutturalista che la Gestalt critica."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Per la Gestalt, che rapporto c'è fra il tutto e le parti nella percezione?",
+  "opts": [
+   "La totalità organizzata ha proprietà che le singole parti non possiedono",
+   "Il tutto si ottiene sommando le sensazioni elementari che lo compongono",
+   "Le parti si percepiscono una per una e poi si associano per abitudine",
+   "Il tutto e le parti si percepiscono in fasi diverse dello sviluppo infantile"
+  ],
+  "exp": "Per Köhler il tutto è diverso dalla somma delle parti. La somma delle sensazioni elementari è l'idea dello strutturalismo."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Secondo la legge della pregnanza, fra le organizzazioni percettive possibili si impone:",
+  "opts": [
+   "la più regolare e semplice",
+   "la più ricca di dettagli",
+   "quella vista per prima",
+   "la più vicina all'osservatore"
+  ],
+  "exp": "Pregnanza o buona forma: prevale la configurazione più regolare, simmetrica e semplice. Riassume le altre leggi della forma."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Quale processo contrappone Köhler all'apprendimento per prove ed errori di Thorndike?",
+  "opts": [
+   "L'insight",
+   "Il modellamento",
+   "L'imprinting",
+   "L'assimilazione"
+  ],
+  "exp": "Gli scimpanzé di Köhler risolvono il problema con una comprensione improvvisa della sua struttura. Modellamento: Bandura; imprinting: Lorenz; assimilazione: Piaget."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Con quale fenomeno Max Wertheimer avvia nel 1912 la psicologia della Gestalt?",
+  "opts": [
+   "Il movimento apparente",
+   "La curva dell'oblio",
+   "Il riflesso condizionato",
+   "La falsa credenza"
+  ],
+  "exp": "Il fenomeno phi: due luci accese in successione sembrano una luce che si muove. La percezione non è la somma delle due sensazioni."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Negli esperimenti di Köhler a Tenerife gli scimpanzé raggiungono le banane:",
+  "opts": [
+   "impilando casse o usando bastoni dopo una comprensione improvvisa",
+   "procedendo per prove ed errori finché un movimento viene premiato dal cibo",
+   "imitando passo per passo i gesti che lo sperimentatore mostrava",
+   "seguendo i segnali sonori associati in precedenza alla ricompensa"
+  ],
+  "exp": "Per Köhler la soluzione arriva per insight, non per prove ed errori come sosteneva Thorndike. I risultati escono in The Mentality of Apes (1917)."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Quale legge della Gestalt spiega perché tendiamo a completare una figura interrotta?",
+  "opts": [
+   "La chiusura",
+   "La vicinanza",
+   "La somiglianza",
+   "La continuità"
+  ],
+  "exp": "Chiusura: completiamo le figure interrotte. Vicinanza e somiglianza riguardano il raggruppamento, la continuità la direzione delle linee."
+ },
+ {
+  "tag": "Gestalt",
+  "q": "Che cosa indica la fissità funzionale studiata da Duncker?",
+  "opts": [
+   "La difficoltà a usare un oggetto in un modo diverso da quello abituale",
+   "La tendenza a ricordare meglio gli oggetti che hanno una funzione pratica",
+   "La capacità di riconoscere un oggetto anche quando cambia di posizione",
+   "La capacità di attribuire a un oggetto la funzione che avrebbe in un contesto nuovo"
+  ],
+  "exp": "Nel problema della candela chi vede la scatola di puntine solo come contenitore non pensa di usarla come base. È il contrario dell'insight."
+ },
+ {
+  "tag": "Cognitivismo",
+  "q": "Quale immagine della mente guida il cognitivismo?",
+  "opts": [
+   "Un sistema che elabora attivamente le informazioni",
+   "Una tabula rasa scritta dalle esperienze sensoriali",
+   "Un campo di forze inconsce in conflitto fra loro",
+   "Un insieme di riflessi condizionati dall'ambiente"
+  ],
+  "exp": "La mente elabora attivamente l'informazione con percezione, attenzione, memoria e pensiero. Riflessi condizionati: comportamentismo; forze inconsce: psicoanalisi."
+ },
+ {
+  "tag": "Cognitivismo",
+  "q": "Chi pubblica nel 1967 Cognitive Psychology, considerato il primo manuale della disciplina?",
+  "opts": [
+   "Ulric Neisser",
+   "Noam Chomsky",
+   "George Miller",
+   "Jerome Bruner"
+  ],
+  "exp": "Neisser è detto il padre della psicologia cognitiva. Chomsky ha un ruolo chiave nella rivoluzione cognitiva degli anni Cinquanta, ma da linguista."
+ },
+ {
+  "tag": "Cognitivismo",
+  "q": "Che cosa indica la sigla HIP, associata al cognitivismo?",
+  "opts": [
+   "Human Information Processing, l'elaborazione umana dell'informazione",
+   "Human Inner Psychology, lo studio introspettivo della coscienza individuale",
+   "Habit and Imitation Process, l'apprendimento per imitazione",
+   "Higher Intelligence Profile, il profilo delle abilità cognitive"
+  ],
+  "exp": "Il modello della mente come elaboratore: l'informazione entra, viene codificata, immagazzinata e recuperata."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Nel modello di Atkinson e Shiffrin (1968), quali sono i tre magazzini della memoria?",
+  "opts": [
+   "Registro sensoriale, memoria a breve termine, memoria a lungo termine",
+   "Esecutivo centrale, circuito fonologico e taccuino visuospaziale della mente",
+   "Memoria episodica, memoria semantica, memoria procedurale",
+   "Codifica, immagazzinamento e recupero delle informazioni"
+  ],
+  "exp": "Il modello multimagazzino. Esecutivo, circuito e taccuino sono la memoria di lavoro di Baddeley e Hitch; codifica, immagazzinamento e recupero sono le tre funzioni della memoria."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Quanti elementi trattiene la memoria a breve termine secondo Miller (1956)?",
+  "opts": [
+   "7 più o meno 2",
+   "3 più o meno 1",
+   "12 più o meno 3",
+   "20 più o meno 5"
+  ],
+  "exp": "Il magico numero sette. La capacità cresce se gli elementi si raggruppano in chunk; ricerche più recenti (Cowan) stimano 4 più o meno 1."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Senza ripetizione, quanto dura un'informazione nella memoria a breve termine?",
+  "opts": [
+   "Circa 15-30 secondi",
+   "Circa mezzo secondo",
+   "Circa dieci minuti",
+   "Circa ventiquattro ore"
+  ],
+  "exp": "Peterson e Peterson (1959): impedendo la ripetizione, dopo 18 secondi il ricordo scende a circa il 10%."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Come si chiamano le unità dotate di senso in cui si raggruppano gli elementi per ricordarne di più?",
+  "opts": [
+   "Chunk",
+   "Schemi",
+   "Engrammi",
+   "Tracce"
+  ],
+  "exp": "Il chunking aumenta la capacità della memoria a breve termine: per esempio un numero di telefono diviso in gruppi."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Quali sono le componenti originarie della memoria di lavoro di Baddeley e Hitch (1974)?",
+  "opts": [
+   "Esecutivo centrale, circuito fonologico, taccuino visuospaziale",
+   "Registro sensoriale, magazzino a breve e magazzino a lungo termine",
+   "Memoria iconica, memoria ecoica e memoria tattile di breve durata",
+   "Attenzione selettiva, attenzione divisa e attenzione sostenuta"
+  ],
+  "exp": "Nel 2000 Baddeley aggiunge il buffer episodico, che integra le informazioni e le collega alla memoria a lungo termine."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Quale componente della memoria di lavoro aggiunge Baddeley nel 2000?",
+  "opts": [
+   "Il buffer episodico",
+   "Il registro sensoriale",
+   "La memoria semantica",
+   "L'esecutivo centrale"
+  ],
+  "exp": "Il buffer episodico integra informazioni di origine diversa, le collega alla memoria a lungo termine e contiene circa 4 chunk."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Che cosa porta un'informazione dalla memoria a breve a quella a lungo termine?",
+  "opts": [
+   "La reiterazione elaborativa, che la collega a ciò che si sa già",
+   "La reiterazione di mantenimento, che la ripete più volte senza trasformarla",
+   "L'esposizione ripetuta allo stimolo, anche senza un'attenzione dedicata",
+   "Il decadimento delle tracce più vecchie, che libera spazio nel magazzino"
+  ],
+  "exp": "Ripetere tiene l'informazione nella memoria a breve termine; elaborarla e collegarla la fissa. Craik e Lockhart (1972): più l'elaborazione è profonda, più dura il ricordo."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Quando ciò che si è appena imparato disturba il ricordo di ciò che si sapeva, si parla di:",
+  "opts": [
+   "interferenza retroattiva",
+   "interferenza proattiva",
+   "amnesia anterograda",
+   "decadimento della traccia"
+  ],
+  "exp": "Retroattiva: il nuovo disturba il vecchio. Proattiva: il vecchio disturba il nuovo."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Chi ricava la curva dell'oblio studiando su se stesso il ricordo di sillabe senza senso?",
+  "opts": [
+   "Hermann Ebbinghaus",
+   "George Sperling",
+   "Alan Baddeley",
+   "Frederic Bartlett"
+  ],
+  "exp": "Ebbinghaus, 1885: la perdita è forte subito dopo l'apprendimento, poi rallenta."
+ },
+ {
+  "tag": "Memoria",
+  "q": "Che cosa mostra l'esperimento di Sperling (1960) con le lettere presentate per circa 50 millisecondi?",
+  "opts": [
+   "Il registro sensoriale contiene molte informazioni, ma svaniscono in fretta",
+   "La memoria a breve termine trattiene circa sette lettere, come previsto da Miller",
+   "Le lettere si ricordano meglio se il soggetto le ripete ad alta voce",
+   "La memoria a lungo termine si attiva già dopo pochi millisecondi"
+  ],
+  "exp": "Nel resoconto completo si ricordano 4-5 lettere; con un segnale che indica la riga, quasi tutta la riga. Il registro è ampio ma dura da 0,25 a 2 secondi."
+ },
+ {
+  "tag": "Carico cognitivo",
+  "q": "Per la teoria del carico cognitivo, perché un materiale con troppi stimoli ostacola l'apprendimento?",
+  "opts": [
+   "Perché la memoria di lavoro elabora pochi elementi nuovi alla volta",
+   "Perché la memoria a lungo termine ha una capacità ridotta e si satura",
+   "Perché gli stimoli numerosi riducono la motivazione intrinseca dello studente",
+   "Perché il registro sensoriale cancella le informazioni apprese in precedenza"
+  ],
+  "exp": "Sweller: il limite sta nella memoria di lavoro. La memoria a lungo termine ha una capacità illimitata."
+ },
+ {
+  "tag": "Carico cognitivo",
+  "q": "Nella teoria di Sweller, il carico che dipende da come il materiale è presentato e non serve all'apprendimento è:",
+  "opts": [
+   "estraneo",
+   "intrinseco",
+   "pertinente",
+   "emotivo"
+  ],
+  "exp": "Intrinseco: complessità del contenuto. Estraneo: presentazione inutile. Pertinente: sforzo per costruire schemi. La didattica riduce l'estraneo e dosa l'intrinseco."
+ },
+ {
+  "tag": "Carico cognitivo",
+  "q": "Da che cosa dipende il carico cognitivo intrinseco?",
+  "opts": [
+   "Dalla complessità del contenuto e dalle conoscenze dello studente",
+   "Dal modo in cui l'insegnante impagina e presenta i materiali",
+   "Dallo stato emotivo e dall'ansia dello studente durante il compito",
+   "Dal tempo che lo studente dedica a costruire schemi nuovi"
+  ],
+  "exp": "Il carico intrinseco cambia con l'esperienza: ciò che è già nella memoria a lungo termine sotto forma di schemi non pesa sulla memoria di lavoro."
+ },
+ {
+  "tag": "Adler",
+  "q": "Secondo Adler, qual è il modo sano di rispondere al sentimento di inferiorità?",
+  "opts": [
+   "La compensazione, che sviluppa abilità per superare la debolezza",
+   "La sublimazione, che devia la libido verso mete socialmente utili",
+   "La rimozione, che allontana il sentimento dalla coscienza",
+   "La proiezione, che attribuisce agli altri la propria debolezza"
+  ],
+  "exp": "Per Adler il sentimento di inferiorità è normale e spinge a compensare. Sublimazione, rimozione e proiezione sono meccanismi di difesa della psicoanalisi freudiana."
+ },
+ {
+  "tag": "Adler",
+  "q": "In quale anno Adler rompe con Freud e fonda la psicologia individuale?",
+  "opts": [
+   "1911",
+   "1895",
+   "1923",
+   "1938"
+  ],
+  "exp": "Nel 1911 il disaccordo è insanabile: Adler lascia la Società psicoanalitica di Vienna, che aveva presieduto dal 1910, due anni prima della rottura di Jung."
+ },
+ {
+  "tag": "Adler",
+  "q": "Perché la psicologia di Adler si chiama individuale?",
+  "opts": [
+   "Perché la persona è considerata un'unità indivisa, orientata a uno scopo",
+   "Perché privilegia lo studio dei casi singoli rispetto alle ricerche sui gruppi",
+   "Perché mette i bisogni del singolo davanti a quelli della comunità di appartenenza",
+   "Perché si basa su test individuali di intelligenza e di personalità"
+  ],
+  "exp": "Dal latino individuus, indiviso. Il sentimento sociale è anzi un concetto centrale di Adler."
+ },
+ {
+  "tag": "Adler",
+  "q": "Come chiama Adler l'interesse per gli altri e per la comunità, misura della salute psichica?",
+  "opts": [
+   "Sentimento sociale",
+   "Volontà di potenza",
+   "Stile di vita",
+   "Inconscio collettivo"
+  ],
+  "exp": "Gemeinschaftsgefühl. I tre compiti della vita sono lavoro, amicizia, amore. L'inconscio collettivo è di Jung."
+ },
+ {
+  "tag": "Adler",
+  "q": "Che cosa intende Adler per stile di vita?",
+  "opts": [
+   "Il modo abituale e personale di affrontare compiti e relazioni, fissato presto",
+   "L'insieme delle abitudini quotidiane che la persona sceglie da adulta",
+   "La posizione sociale ed economica della famiglia in cui si cresce",
+   "Il ruolo che la persona sceglie nel gruppo dei pari in adolescenza"
+  ],
+  "exp": "Lo stile di vita si forma nei primi anni e orienta la persona verso i suoi scopi."
+ },
+ {
+  "tag": "Adler",
+  "q": "Secondo Adler, a che cosa porta l'ipercompensazione del sentimento di inferiorità?",
+  "opts": [
+   "Al complesso di superiorità",
+   "Al sentimento sociale",
+   "Alla fase genitale",
+   "All'inconscio collettivo"
+  ],
+  "exp": "La compensazione sana sviluppa abilità; quella eccessiva porta al complesso di superiorità. Un sentimento di inferiorità persistente diventa complesso di inferiorità."
+ },
+ {
+  "tag": "Adler",
+  "q": "Quale fattore familiare Adler considera importante nella formazione dello stile di vita?",
+  "opts": [
+   "L'ordine di nascita fra i fratelli",
+   "Il livello di istruzione dei genitori",
+   "Il numero di traslochi nell'infanzia",
+   "La professione svolta dal padre"
+  ],
+  "exp": "Primogenito, secondogenito, ultimogenito e figlio unico vivono la famiglia in modi diversi."
+ },
+ {
+  "tag": "Resilienza",
+  "q": "Secondo l'APA, da quali fattori dipende la resilienza?",
+  "opts": [
+   "Dal modo di vedere il mondo, dalle risorse sociali e dalle strategie di coping",
+   "Dal patrimonio genetico, dal temperamento e dall'intelligenza misurata nei test",
+   "Dalla gravità del trauma, dall'età in cui avviene e dalla sua durata nel tempo",
+   "Dal livello di istruzione, dal reddito della famiglia e dal luogo di nascita"
+  ],
+  "exp": "Per l'APA la resilienza è il processo e il risultato dell'adattarsi con successo a esperienze difficili, e le sue risorse si possono coltivare."
+ },
+ {
+  "tag": "Resilienza",
+  "q": "Secondo la definizione dell'APA, le risorse e le abilità associate alla resilienza:",
+  "opts": [
+   "si possono coltivare ed esercitare",
+   "si stabilizzano entro la prima infanzia",
+   "dipendono in prevalenza dal temperamento",
+   "dipendono dall'assenza di difficoltà nell'infanzia"
+  ],
+  "exp": "La resilienza dipende da come si vede il mondo, dalle risorse sociali e dalle strategie di coping: tutti elementi su cui si può lavorare, anche a scuola."
+ },
+ {
+  "tag": "Resilienza",
+  "q": "Quale studio longitudinale ha seguito tutti i bambini nati nel 1955 in un'isola delle Hawaii?",
+  "opts": [
+   "Lo studio di Emmy Werner a Kauai",
+   "Lo studio di Margaret Mead a Samoa",
+   "Lo studio di Harlow sulle scimmie",
+   "Lo studio di Rosenthal a Oak School"
+  ],
+  "exp": "698 bambini, seguiti fino all'età adulta. Circa un terzo dei bambini ad alto rischio diventa un adulto competente e sereno."
+ },
+ {
+  "tag": "Resilienza",
+  "q": "Fra i fattori protettivi emersi dallo studio di Kauai c'è:",
+  "opts": [
+   "un legame forte con un adulto che non è il genitore, come un insegnante",
+   "una vita familiare senza eventi stressanti durante i primi anni di vita",
+   "un quoziente intellettivo superiore alla media dei coetanei dell'isola",
+   "un livello economico della famiglia superiore a quello dei vicini"
+  ],
+  "exp": "Contano anche la partecipazione a un gruppo della comunità e alcune qualità personali: la resilienza nasce dall'incontro fra persona e ambiente."
+ },
+ {
+  "tag": "Mindset",
+  "q": "Come chiama Carol Dweck la convinzione che l'intelligenza sia una qualità fissa?",
+  "opts": [
+   "Teoria entitaria",
+   "Teoria incrementale",
+   "Teoria fattoriale",
+   "Teoria triarchica"
+  ],
+  "exp": "Teoria entitaria (fixed mindset) contro teoria incrementale (growth mindset). Fattoriale e triarchica sono teorie dell'intelligenza di altri autori (Spearman, Sternberg)."
+ },
+ {
+  "tag": "Mindset",
+  "q": "Secondo Dweck e Leggett (1988), chi ha una teoria entitaria dell'intelligenza tende a perseguire:",
+  "opts": [
+   "obiettivi di prestazione, per dimostrare la propria competenza",
+   "obiettivi di apprendimento, per aumentare la propria competenza",
+   "obiettivi sociali, per ottenere l'approvazione del gruppo dei pari",
+   "obiettivi cooperativi, per contribuire al lavoro del gruppo classe"
+  ],
+  "exp": "Chi crede l'intelligenza fissa cerca giudizi positivi; chi la crede modificabile cerca di migliorarla."
+ },
+ {
+  "tag": "Mindset",
+  "q": "Davanti a un insuccesso, chi ha una teoria incrementale mostra di solito uno schema:",
+  "opts": [
+   "orientato alla padronanza: insiste e cerca strategie nuove",
+   "di impotenza appresa: evita la sfida e si arrende presto",
+   "di attribuzione esterna: incolpa l'insegnante o la sorte",
+   "di ridimensionamento: abbassa le aspettative per il compito successivo"
+  ],
+  "exp": "Mastery-oriented contro helpless: la teoria implicita orienta la reazione all'errore."
+ },
+ {
+  "tag": "Mindset",
+  "q": "Che cosa mostra lo studio di Mueller e Dweck (1998) sulla lode?",
+  "opts": [
+   "Lodare l'intelligenza danneggia la motivazione più che lodare l'impegno",
+   "Lodare l'impegno abbassa l'autostima più che lodare l'intelligenza",
+   "Le lodi verbali riducono la motivazione intrinseca più dei premi materiali",
+   "Lodare l'intelligenza aumenta la persistenza dopo un insuccesso"
+  ],
+  "exp": "Dopo un insuccesso, i bambini lodati per l'intelligenza lo attribuiscono a una mancanza di intelligenza."
+ },
+ {
+  "tag": "Mindset",
+  "q": "Che cosa dicono le ricerche più ampie sugli interventi di growth mindset?",
+  "opts": [
+   "Gli effetti medi sono piccoli e più evidenti negli studenti con basso rendimento",
+   "Gli effetti sono ampi e simili nei diversi tipi di scuola e di studente",
+   "Gli interventi peggiorano i risultati degli studenti con alto rendimento",
+   "Gli effetti sono maggiori negli studenti con alto rendimento e nelle scuole selettive"
+  ],
+  "exp": "Sisk e colleghi (2018): effetti deboli. Yeager e colleghi (2019): un intervento breve migliora i voti degli studenti con basso rendimento, soprattutto dove le norme dei compagni lo sostengono."
+ },
+ {
+  "tag": "Neurosviluppo",
+  "q": "Quanti gruppi di disturbi del neurosviluppo elenca il DSM-5?",
+  "opts": [
+   "Sei",
+   "Due",
+   "Quattro",
+   "Dieci"
+  ],
+  "exp": "Disabilità intellettive, disturbi della comunicazione, autismo, ADHD, disturbo specifico dell'apprendimento, disturbi del movimento."
+ },
+ {
+  "tag": "Neurosviluppo",
+  "q": "Quando compaiono di solito i disturbi del neurosviluppo?",
+  "opts": [
+   "Nelle prime fasi dell'età evolutiva",
+   "In adolescenza, con la pubertà",
+   "Nella prima età adulta",
+   "In età scolare, dopo i dieci anni"
+  ],
+  "exp": "Sono condizioni che influenzano lo sviluppo del cervello e si manifestano presto, spesso prima dell'ingresso a scuola."
+ },
+ {
+  "tag": "Neurosviluppo",
+  "q": "Perché nei disturbi del neurosviluppo conta il concetto di comorbilità?",
+  "opts": [
+   "Perché due o più disturbi si presentano spesso insieme nella stessa persona",
+   "Perché un disturbo tende a trasformarsi in un altro durante la crescita",
+   "Perché i disturbi si trasmettono da un fratello all'altro nella famiglia",
+   "Perché la diagnosi di un disturbo esclude la presenza degli altri"
+  ],
+  "exp": "Comorbilità: presenza contemporanea di più disturbi. Un DSA accompagna l'ADHD nel 20-60% dei casi."
+ },
+ {
+  "tag": "Neurosviluppo",
+  "q": "Quale dei seguenti NON è uno dei gruppi di disturbi del neurosviluppo nel DSM-5?",
+  "opts": [
+   "Disturbo depressivo",
+   "Disabilità intellettiva",
+   "Disturbi della comunicazione",
+   "Disturbi del movimento"
+  ],
+  "exp": "I sei gruppi: disabilità intellettive, disturbi della comunicazione, autismo, ADHD, DSA, disturbi del movimento (compresi i tic). La depressione è un disturbo dell'umore."
+ },
+ {
+  "tag": "Internalizzanti ed esternalizzanti",
+  "q": "Quale dei seguenti è un disturbo esternalizzante?",
+  "opts": [
+   "Il disturbo della condotta",
+   "Il disturbo d'ansia generalizzato",
+   "Il disturbo depressivo maggiore",
+   "Il disturbo da sintomi somatici"
+  ],
+  "exp": "Esternalizzanti: il disagio si rivolge verso l'ambiente (ADHD, oppositivo-provocatorio, condotta). Ansia, depressione e sintomi somatici sono internalizzanti."
+ },
+ {
+  "tag": "Internalizzanti ed esternalizzanti",
+  "q": "Quale gruppo comprende solo disturbi esternalizzanti?",
+  "opts": [
+   "ADHD, disturbo oppositivo-provocatorio, disturbo della condotta",
+   "Depressione, disturbi d'ansia, ritiro sociale, solitudine e somatizzazioni",
+   "Dislessia, disgrafia, disortografia e discalculia evolutive",
+   "Disturbi della comunicazione e disturbi del movimento con tic"
+  ],
+  "exp": "Gli esternalizzanti, detti anche disturbi del comportamento dirompente, si rivolgono verso l'ambiente."
+ },
+ {
+  "tag": "Internalizzanti ed esternalizzanti",
+  "q": "Perché a scuola i disturbi internalizzanti rischiano di non essere riconosciuti?",
+  "opts": [
+   "Perché lo studente non disturba la classe e il disagio resta poco visibile",
+   "Perché compaiono di solito dopo i 18 anni, quando la scuola è finita",
+   "Perché si manifestano soprattutto in famiglia, dove lo studente è meno controllato",
+   "Perché i loro sintomi principali sono l'agitazione e l'impulsività in classe"
+  ],
+  "exp": "Ansia, depressione e ritiro non creano problemi di disciplina, ma pesano su rendimento e benessere."
+ },
+ {
+  "tag": "Autismo",
+  "q": "Quale comportamento rientra nel dominio dei comportamenti ristretti e ripetitivi dell'autismo?",
+  "opts": [
+   "L'insistenza rigida sulla routine",
+   "La difficoltà a mantenere l'attenzione",
+   "L'inversione di lettere scrivendo",
+   "L'umore triste e persistente"
+  ],
+  "exp": "Il secondo dominio comprende stereotipie, insistenza sulla routine, interessi ristretti, iper- o iporeattività sensoriale. Attenzione: ADHD; lettere: DSA; umore: depressione."
+ },
+ {
+  "tag": "Autismo",
+  "q": "Quale caratteristica compare fra i criteri del disturbo dello spettro dell'autismo nel DSM-5?",
+  "opts": [
+   "Iper- o iporeattività agli stimoli sensoriali",
+   "Impulsività nelle risposte e nell'attesa del turno",
+   "Difficoltà persistenti nel calcolo a mente",
+   "Umore elevato con idee di grandiosità"
+  ],
+  "exp": "La reattività sensoriale alterata entra nel secondo dominio dal DSM-5. L'impulsività è un sintomo dell'ADHD."
+ },
+ {
+  "tag": "Autismo",
+  "q": "Quali sono i due domini diagnostici del disturbo dello spettro dell'autismo nel DSM-5?",
+  "opts": [
+   "Comunicazione e interazione sociale; comportamenti ripetitivi",
+   "Disattenzione; iperattività e impulsività nei contesti di vita",
+   "Lettura, scrittura e ortografia; calcolo e ragionamento matematico",
+   "Umore depresso e persistente; ansia e ritiro dalle relazioni sociali"
+  ],
+  "exp": "La disattenzione e l'iperattività sono i domini dell'ADHD; lettura, scrittura e calcolo i DSA."
+ },
+ {
+  "tag": "Autismo",
+  "q": "Che cosa fa il DSM-5 (2013) con autismo, sindrome di Asperger e disturbo disintegrativo dell'infanzia?",
+  "opts": [
+   "Le riunisce in un'unica diagnosi di spettro",
+   "Le separa in tre disturbi indipendenti",
+   "Le sposta fra i disturbi della personalità",
+   "Le sposta fra i disturbi della comunicazione"
+  ],
+  "exp": "Il disturbo dello spettro dell'autismo comprende le diagnosi che prima erano separate, compreso il disturbo pervasivo non altrimenti specificato."
+ },
+ {
+  "tag": "Autismo",
+  "q": "Che cosa indica il livello 3 nella diagnosi di disturbo dello spettro dell'autismo?",
+  "opts": [
+   "Che serve un supporto molto sostanziale",
+   "Che il disturbo è comparso dopo i 3 anni",
+   "Che sono presenti tre disturbi in comorbilità",
+   "Che il quoziente intellettivo è nella norma"
+  ],
+  "exp": "Livello 1: richiede supporto. Livello 2: supporto sostanziale. Livello 3: supporto molto sostanziale."
+ },
+ {
+  "tag": "Autismo",
+  "q": "Che cosa dicono le prove scientifiche sul rapporto fra vaccinazioni e autismo?",
+  "opts": [
+   "Le vaccinazioni non causano l'autismo",
+   "Le vaccinazioni aumentano il rischio nei bambini con familiarità",
+   "Il rischio è dimostrato per i vaccini che contengono mercurio",
+   "Le prove sono incerte e la questione resta aperta"
+  ],
+  "exp": "C'è una forte evidenza che le vaccinazioni non causano l'autismo; lo studio che lo sosteneva è stato ritirato per dati falsificati. Le cause sono in gran parte genetiche."
+ },
+ {
+  "tag": "Teoria della mente",
+  "q": "Che cosa valuta il compito della falsa credenza?",
+  "opts": [
+   "La teoria della mente",
+   "La conservazione",
+   "La memoria di lavoro",
+   "La coerenza centrale"
+  ],
+  "exp": "Il bambino deve capire che un altro può credere una cosa falsa. Wimmer e Perner (1983); il test di Sally e Anne è la versione del 1985."
+ },
+ {
+  "tag": "Teoria della mente",
+  "q": "Con quale prova Baron-Cohen, Leslie e Frith studiano nel 1985 la teoria della mente nei bambini con autismo?",
+  "opts": [
+   "Il test di Sally e Anne sulla falsa credenza",
+   "La prova della conservazione dei liquidi",
+   "Il test della figura nascosta di Witkin",
+   "La prova delle tre montagne di Piaget"
+  ],
+  "exp": "Sally nasconde una biglia ed esce; Anne la sposta. Dove la cercherà Sally? I bambini con autismo sbagliano molto più spesso dei bambini con sindrome di Down e di quelli a sviluppo tipico."
+ },
+ {
+  "tag": "Teoria della mente",
+  "q": "Intorno a quale età la maggior parte dei bambini supera il compito della falsa credenza?",
+  "opts": [
+   "Intorno ai 4 anni",
+   "Intorno ai 18 mesi",
+   "Intorno ai 7 anni",
+   "Intorno agli 11 anni"
+  ],
+  "exp": "Il compito nasce con Wimmer e Perner (1983). Il termine teoria della mente viene da Premack e Woodruff (1978)."
+ },
+ {
+  "tag": "Teoria della mente",
+  "q": "Che cosa sostiene la teoria della coerenza centrale debole di Uta Frith?",
+  "opts": [
+   "Uno stile cognitivo centrato sui dettagli, che fatica a cogliere il quadro d'insieme",
+   "Una difficoltà a mantenere l'attenzione sui dettagli per un tempo prolungato",
+   "Un deficit della memoria a lungo termine per le informazioni di tipo sociale",
+   "Una capacità superiore alla media di cogliere il significato globale del contesto"
+  ],
+  "exp": "Frith (1989): una spiegazione dell'autismo accanto al deficit di teoria della mente. Gli studi di verifica danno risultati contrastanti."
+ },
+ {
+  "tag": "ADHD",
+  "q": "Quali sono le tre presentazioni dell'ADHD nel DSM-5-TR?",
+  "opts": [
+   "Disattenzione predominante, iperattività/impulsività predominante, combinata",
+   "Primaria, secondaria e residua, secondo l'origine e la durata dei sintomi",
+   "Infantile, adolescenziale e adulta, secondo l'età in cui arriva la prima diagnosi",
+   "Uditiva, visiva e motoria, secondo il canale sensoriale più colpito"
+  ],
+  "exp": "Servono almeno 6 sintomi su 9 in uno o in ciascun gruppo, da almeno 6 mesi."
+ },
+ {
+  "tag": "ADHD",
+  "q": "Entro quale età devono comparire alcuni sintomi per una diagnosi di ADHD?",
+  "opts": [
+   "Prima dei 12 anni",
+   "Prima dei 3 anni",
+   "Prima dei 6 anni",
+   "Prima dei 18 anni"
+  ],
+  "exp": "Alcuni sintomi devono essere presenti prima dei 12 anni e in almeno 2 contesti, per esempio casa e scuola. La diagnosi arriva di solito fra gli 8 e i 10 anni."
+ },
+ {
+  "tag": "ADHD",
+  "q": "In quanti contesti di vita devono manifestarsi i sintomi per una diagnosi di ADHD?",
+  "opts": [
+   "In almeno due",
+   "In uno, se i sintomi sono gravi",
+   "In almeno quattro",
+   "In almeno tre"
+  ],
+  "exp": "Per esempio a casa e a scuola: un comportamento che compare solo in classe non basta per la diagnosi."
+ },
+ {
+  "tag": "ADHD",
+  "q": "Con quale frequenza un disturbo specifico dell'apprendimento accompagna l'ADHD?",
+  "opts": [
+   "Nel 20-60% dei casi",
+   "Nel 5-10% dei casi",
+   "Nel 70-90% dei casi",
+   "In circa l'1% dei casi"
+  ],
+  "exp": "Fra le comorbilità dell'ADHD anche disturbo oppositivo-provocatorio, disturbo della condotta, ansia e depressione."
+ },
+ {
+  "tag": "DSA",
+  "q": "Quanti sono i disturbi specifici dell'apprendimento riconosciuti dalla L. 170/2010?",
+  "opts": [
+   "Quattro",
+   "Tre",
+   "Cinque",
+   "Due"
+  ],
+  "exp": "Dislessia, disgrafia, disortografia e discalculia (art. 1), che possono presentarsi separati o insieme."
+ },
+ {
+  "tag": "DSA",
+  "q": "Nella L. 170/2010, che cosa distingue la disgrafia dalla disortografia?",
+  "opts": [
+   "La disgrafia riguarda il gesto grafico, la disortografia la transcodifica dei suoni in segni",
+   "La disgrafia riguarda l'ortografia, la disortografia la forma e la leggibilità delle lettere",
+   "La disgrafia riguarda la copia dei testi, la disortografia la scrittura sotto dettatura",
+   "La disgrafia riguarda la scrittura a mano, la disortografia la scrittura al computer"
+  ],
+  "exp": "Art. 1: disgrafia, difficoltà nella realizzazione grafica (c. 3); disortografia, difficoltà nei processi linguistici di transcodifica (c. 4)."
+ },
+ {
+  "tag": "DSA",
+  "q": "Secondo la L. 170/2010, la disortografia si manifesta in difficoltà:",
+  "opts": [
+   "nei processi linguistici di transcodifica",
+   "nella realizzazione grafica delle lettere",
+   "negli automatismi del calcolo numerico",
+   "nella comprensione del testo ascoltato"
+  ],
+  "exp": "Disgrafia: il gesto grafico. Disortografia: il passaggio dai suoni ai segni, cioè l'ortografia."
+ },
+ {
+  "tag": "DSA",
+  "q": "Come definisce la discalculia la L. 170/2010?",
+  "opts": [
+   "Difficoltà negli automatismi del calcolo e nell'elaborazione dei numeri",
+   "Difficoltà nel ragionamento logico e nella soluzione dei problemi verbali",
+   "Difficoltà nella memorizzazione delle formule e delle unità di misura",
+   "Difficoltà nell'apprendimento delle formule e delle regole di geometria"
+  ],
+  "exp": "Art. 1, c. 5 della L. 170/2010."
+ },
+ {
+  "tag": "DSA",
+  "q": "Quale condizione esclude, secondo la L. 170/2010, che si parli di DSA?",
+  "opts": [
+   "Una disabilità intellettiva",
+   "Una diagnosi di ADHD",
+   "Un'età superiore ai 14 anni",
+   "Una lingua madre straniera"
+  ],
+  "exp": "La legge richiede capacità cognitive adeguate, senza patologie neurologiche né deficit sensoriali. L'ADHD può essere in comorbilità con un DSA."
+ },
+ {
+  "tag": "DSA",
+  "q": "Da quando si può diagnosticare la discalculia, secondo le indicazioni italiane?",
+  "opts": [
+   "Dalla fine della terza primaria",
+   "Dalla fine della scuola dell'infanzia",
+   "Dalla fine della prima primaria",
+   "Dalla fine della prima secondaria"
+  ],
+  "exp": "Dislessia, disgrafia e disortografia dalla fine della seconda primaria; discalculia dalla fine della terza, quando l'insegnamento di base del calcolo è concluso."
+ },
+ {
+  "tag": "DSA",
+  "q": "Per le lingue straniere, su quale abilità la L. 170/2010 chiede di puntare con gli studenti con DSA?",
+  "opts": [
+   "La comunicazione verbale",
+   "La traduzione scritta",
+   "La grammatica esplicita",
+   "Il lessico specialistico"
+  ],
+  "exp": "Art. 5: strumenti compensativi che favoriscano la comunicazione verbale e assicurino ritmi graduali, con la possibilità dell'esonero se risulta utile."
+ },
+ {
+  "tag": "DSA",
+  "q": "Quale istituto ha pubblicato nel 2022 la Linea guida sulla gestione dei disturbi specifici dell'apprendimento?",
+  "opts": [
+   "L'Istituto Superiore di Sanità",
+   "L'INVALSI",
+   "L'INDIRE",
+   "Il Consiglio superiore della pubblica istruzione"
+  ],
+  "exp": "Pubblicata il 20 gennaio 2022 nel Sistema nazionale linee guida, aggiorna le raccomandazioni della Consensus Conference."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Strutturalismo": "Strutturalismo e funzionalismo",
+ "Funzionalismo": "Strutturalismo e funzionalismo",
+ "Gestalt": "Gestalt",
+ "Cognitivismo": "Cognitivismo e memoria",
+ "Memoria": "Cognitivismo e memoria",
+ "Carico cognitivo": "Cognitivismo e memoria",
+ "Adler": "Adler",
+ "Resilienza": "Resilienza e mindset",
+ "Mindset": "Resilienza e mindset",
+ "Neurosviluppo": "Neurosviluppo e comorbilità",
+ "Internalizzanti ed esternalizzanti": "Neurosviluppo e comorbilità",
+ "Autismo": "Autismo e teoria della mente",
+ "Teoria della mente": "Autismo e teoria della mente",
+ "ADHD": "ADHD e DSA",
+ "DSA": "ADHD e DSA"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_psicologia_integrazione_v1';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

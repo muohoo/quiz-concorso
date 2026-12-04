@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Psicologia dello sviluppo</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Psicologia dello sviluppo</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Epistemologia",
+  "q": "Quale modello di sviluppo descrive l'uomo come una macchina che reagisce agli stimoli dell'ambiente, con un cambiamento soprattutto quantitativo e continuo?",
+  "opts": [
+   "Il modello meccanicistico, di matrice empirista (Locke, Hume)",
+   "Il modello organismico, di matrice razionalista (Leibniz, Hegel)",
+   "Il modello contestualista, che deriva dalla filosofia di Pepper",
+   "Il modello costruttivista e interazionista proposto da Piaget"
+  ],
+  "exp": "Il modello meccanicistico (radici in Locke e Hume) vede l'individuo come un organismo passivo modellato dall'ambiente: il cambiamento è quantitativo e cumulativo. I comportamentisti (Watson, Skinner) ne sono gli eredi. Il modello organismico (Leibniz, Hegel, poi Piaget) vede invece un organismo attivo che cambia per stadi qualitativi."
+ },
+ {
+  "tag": "Epistemologia",
+  "q": "Cosa intende Gilbert Gottlieb con 'epigenesi' applicata allo sviluppo psicologico?",
+  "opts": [
+   "Una differenziazione crescente, prodotta da scambi bidirezionali tra l'individuo e l'ambiente",
+   "Un programma genetico fisso, in cui l'ambiente si limita ad avviare le diverse tappe previste",
+   "Un calendario biologico di maturazione, che procede nello stesso modo a prescindere dall'esperienza",
+   "La trasmissione ai figli dei caratteri che i genitori hanno acquisito nel corso della loro vita"
+  ],
+  "exp": "Gottlieb parla di epigenesi probabilistica: lo sviluppo non è scritto nei geni, ma emerge dalle influenze bidirezionali tra livelli diversi (geni, sistema nervoso, comportamento, ambiente). Il risultato è una differenziazione e una complessità crescenti. Il modello supera la dicotomia innatismo/ambientalismo."
+ },
+ {
+  "tag": "Epistemologia",
+  "q": "La distinzione tra 'periodo critico' e 'periodo sensibile' è importante perché:",
+  "opts": [
+   "Nel periodo critico, senza esperienza, la competenza non si sviluppa; nel sensibile si recupera in parte",
+   "Il periodo critico si recupera più facilmente del sensibile, grazie alla plasticità che il cervello conserva in età adulta",
+   "Sono due nomi della stessa finestra temporale, usati da scuole diverse della psicologia evolutiva",
+   "Il periodo sensibile vale per il linguaggio, quello critico per le competenze motorie e percettive"
+  ],
+  "exp": "Il periodo critico è una finestra rigida in cui l'esperienza è indispensabile (es. l'imprinting di Lorenz). Il periodo sensibile, concetto più flessibile e preferito dalla ricerca attuale, indica un momento ottimale ma non esclusivo: la mancanza di esperienze si può compensare in parte più tardi."
+ },
+ {
+  "tag": "Epistemologia",
+  "q": "Nel dibattito 'dominio-generale vs dominio-specifico', la metafora della mente come 'arancia' (a spicchi) corrisponde a quale posizione?",
+  "opts": [
+   "Dominio-specifico: le diverse aree della conoscenza si sviluppano con ritmi indipendenti",
+   "Dominio-generale: lo sviluppo trasforma tutto il sistema cognitivo insieme, in modo unitario",
+   "Stadiale: ogni spicchio è uno stadio, e si passa dall'uno all'altro in una sequenza fissa",
+   "Ecologica: gli spicchi sono i contesti di vita del bambino, dalla famiglia alla società"
+  ],
+  "exp": "L'arancia (spicchi separati) rappresenta il dominio-specifico: ogni area cognitiva si sviluppa con tempi e modi propri, con un impatto limitato sugli altri domini. La 'mela' (una struttura unica) rappresenta il dominio-generale."
+ },
+ {
+  "tag": "Epistemologia",
+  "q": "Qual è la posizione della ricerca attuale sul dibattito continuità/discontinuità dello sviluppo?",
+  "opts": [
+   "Un processo in gran parte continuo, con periodi di ristrutturazione qualitativa",
+   "Un processo solo continuo e quantitativo, come sosteneva il comportamentismo classico",
+   "Un processo solo discontinuo, per stadi qualitativi, come nel modello di Piaget",
+   "Una questione superata, che la ricerca attuale non considera più rilevante"
+  ],
+  "exp": "La ricerca contemporanea adotta una posizione di sintesi: il cambiamento è perlopiù graduale e cumulativo, ma attraversa momenti di riorganizzazione qualitativa. Né la visione comportamentista né quella piagetiana, da sole, descrivono bene la realtà."
+ },
+ {
+  "tag": "Epistemologia",
+  "q": "Il concetto di 'neotenia' nella psicologia dello sviluppo indica:",
+  "opts": [
+   "Il prolungamento dell'infanzia nella specie umana, che amplia plasticità e apprendimento",
+   "La tendenza del neonato a imitare le espressioni del volto dell'adulto nelle prime ore di vita",
+   "Uno sviluppo motorio precoce del piccolo umano rispetto ai piccoli delle altre specie di primati",
+   "Il ritorno a comportamenti infantili in età avanzata, descritto dagli studi di gerontologia"
+  ],
+  "exp": "La neotenia è il mantenimento prolungato delle caratteristiche infantili nella specie umana. Il lungo periodo di dipendenza e di plasticità permette un apprendimento culturale molto più ricco che nelle altre specie."
+ },
+ {
+  "tag": "Freud",
+  "q": "Nella prima topica freudiana, quale area della psiche contiene contenuti non presenti alla coscienza ma facili da richiamare?",
+  "opts": [
+   "Preconscio",
+   "Inconscio",
+   "Conscio",
+   "Es"
+  ],
+  "exp": "La prima topica distingue conscio, preconscio e inconscio. Il preconscio contiene materiale che ora non è cosciente ma si richiama con facilità (ricordi, nomi, conoscenze). L'inconscio contiene il materiale rimosso, che emerge solo in forma deformata: sogni, lapsus, sintomi, libere associazioni. Es, Io e Super-Io appartengono alla seconda topica."
+ },
+ {
+  "tag": "Freud",
+  "q": "Nella seconda topica freudiana (1923), quale istanza contiene le norme morali e i divieti dei genitori interiorizzati, e nasce con il tramonto del complesso edipico?",
+  "opts": [
+   "Super-Io",
+   "Es",
+   "Io",
+   "Preconscio"
+  ],
+  "exp": "Il Super-Io nasce dalla risoluzione del complesso edipico, quando il bambino interiorizza le figure dei genitori. Contiene i divieti (coscienza morale) e gli ideali (Ideale dell'Io). È in parte conscio e in parte inconscio. La seconda topica è esposta in 'L'Io e l'Es' (1923)."
+ },
+ {
+  "tag": "Freud",
+  "q": "Nella fase fallica freudiana (3-5 anni), l'angoscia di castrazione nel maschio è legata a:",
+  "opts": [
+   "La rivalità col padre e il timore di essere punito da lui per i desideri verso la madre",
+   "La paura di perdere l'amore della madre, legata alla dipendenza tipica della fase orale",
+   "Un'educazione sfinterica troppo rigida, che lascia nel bambino il timore della punizione",
+   "Le fantasie di essere divorato dal padre, proiezione degli impulsi orali di incorporazione"
+  ],
+  "exp": "Nella fase fallica il bambino desidera il genitore di sesso opposto (complesso edipico) ed è in rivalità con quello dello stesso sesso. L'angoscia di castrazione, cioè la paura che il padre lo punisca privandolo del pene, porta alla rimozione del complesso edipico, all'identificazione col padre e alla formazione del Super-Io."
+ },
+ {
+  "tag": "Freud",
+  "q": "Cos'è l'amnesia infantile nel modello freudiano?",
+  "opts": [
+   "La rimozione nell'inconscio delle vicende psicosessuali infantili, che diventano inaccessibili",
+   "Un disturbo neurologico dei primi anni, che impedisce il consolidamento dei ricordi nell'ippocampo",
+   "L'immaturità delle strutture cerebrali, che impedisce di formare ricordi stabili prima dei tre anni",
+   "Un difetto della memoria a breve termine, mentre la memoria procedurale funziona normalmente"
+  ],
+  "exp": "Freud spiega l'assenza di ricordi dei primi anni come rimozione attiva dei conflitti infantili (sessuali e aggressivi), in particolare della vicenda edipica. Non è immaturità cerebrale, ma difesa psichica. La spiegazione neurobiologica (immaturità dell'ippocampo) è di ricerche successive."
+ },
+ {
+  "tag": "Freud",
+  "q": "Nella fase di latenza (6-12 anni) secondo Freud, le energie pulsionali sopite vengono rivolte verso:",
+  "opts": [
+   "L'apprendimento scolastico, il gioco con i coetanei e le attività di gruppo, per sublimazione",
+   "Una nuova ricerca dell'oggetto d'amore edipico, spostata dai genitori ai coetanei dell'altro sesso",
+   "Un risveglio anticipato delle pulsioni genitali, che prepara la pubertà e l'adolescenza",
+   "L'elaborazione dell'angoscia di castrazione, che resta il conflitto centrale della fanciullezza"
+  ],
+  "exp": "Nella latenza le pulsioni sessuali sono quiescenti: la loro energia viene sublimata nelle attività cognitive, sportive e sociali. Per questo il periodo è propizio all'apprendimento scolastico."
+ },
+ {
+  "tag": "Jung",
+  "q": "Carl Gustav Jung si distacca da Freud su una questione centrale. Quale?",
+  "opts": [
+   "La sessualità come unico motore psichico: per Jung la libido è un'energia psichica generale",
+   "Il peso dell'inconscio sul comportamento: per Jung l'inconscio è un prodotto della cultura e della storia collettiva",
+   "Il complesso edipico, che Jung respinge in quanto costrutto senza alcuna base empirica",
+   "Il valore del sogno, che per Jung ha solo una funzione profetica e non esprime l'inconscio"
+  ],
+  "exp": "Jung non nega l'inconscio, ma contesta che la libido sia solo sessuale: per lui è un'energia psichica più ampia, che può rivolgersi al mondo interno (introversione) o a quello esterno (estroversione). Inoltre vede l'individuo orientato anche verso il futuro, e non solo condizionato dal passato."
+ },
+ {
+  "tag": "Jung",
+  "q": "Cos'è l'inconscio collettivo nella psicologia analitica di Jung?",
+  "opts": [
+   "Uno strato psichico ereditato e comune alla specie umana, che contiene gli archetipi",
+   "L'insieme delle esperienze rimosse del singolo, cioè l'inconscio freudiano con un altro nome",
+   "La somma dei contenuti inconsci dei membri di un gruppo, che si manifesta nei riti collettivi",
+   "Il deposito delle emozioni vissute nell'infanzia insieme al gruppo dei coetanei"
+  ],
+  "exp": "L'inconscio collettivo è uno strato più profondo dell'inconscio personale: è ereditato e condiviso da tutta la specie umana. Contiene gli archetipi (la Madre, l'Ombra, il Sé, l'Anima e l'Animus), sedimenti delle esperienze ripetute dell'umanità."
+ },
+ {
+  "tag": "Jung",
+  "q": "Il 'principio di entropia' nella teoria della personalità di Jung significa che:",
+  "opts": [
+   "L'energia psichica tende a distribuirsi in modo equilibrato fra le diverse parti della psiche",
+   "La libido si disperde con l'età, e nell'anziano la capacità creativa si indebolisce",
+   "Le forze distruttive dell'inconscio prevalgono su quelle costruttive nella seconda metà della vita",
+   "L'energia si concentra sempre di più su una sola funzione psichica, che diventa dominante"
+  ],
+  "exp": "Jung riprende il modello della termodinamica: la psiche tende a un equilibrio energetico. Quando troppa energia si concentra in un'area (es. il lavoro), tende a distribuirsi anche sulle aree trascurate. Il principio di equivalenza completa il quadro: se un valore si indebolisce, l'energia passa a un altro."
+ },
+ {
+  "tag": "Jung",
+  "q": "Cos'è l'individuazione nel pensiero junghiano?",
+  "opts": [
+   "Il processo di tutta la vita che integra le polarità della psiche e porta alla realizzazione del Sé",
+   "La separazione dalla madre nella prima infanzia, che costituisce il primo nucleo dell'Io",
+   "La differenziazione dell'Io dall'inconscio in preadolescenza, che porta alla formazione della Persona",
+   "L'adattamento al ruolo sociale, con cui l'individuo costruisce una Persona stabile e riconosciuta"
+  ],
+  "exp": "L'individuazione è il processo, lungo tutta la vita, con cui l'individuo integra le parti opposte della psiche (conscio/inconscio, Persona/Ombra, maschile/femminile) per raggiungere il Sé, la forma più compiuta della personalità. Per Jung riguarda soprattutto la seconda metà della vita ed è lo scopo dell'esistenza."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Nello stadio 'Autonomia vs Vergogna e Dubbio' (18 mesi-3 anni) di Erikson, quale acquisizione segna l'inizio dell'autonomia?",
+  "opts": [
+   "Il controllo degli sfinteri, che si estende poi al dominio motorio e alla capacità di scegliere",
+   "La comparsa del linguaggio, che permette al bambino di esprimere le prime scelte di volontà",
+   "Il gioco cooperativo con i coetanei, che prende il posto del gioco parallelo della fase precedente",
+   "La scoperta della differenza fra i sessi, con la nascita della rivalità verso un genitore"
+  ],
+  "exp": "Erikson collega questo stadio alla fase anale freudiana. Il controllo degli sfinteri è il primo territorio in cui il bambino esercita la propria volontà ('trattenere e lasciar andare'). L'adulto non deve né punire né sostituirsi al bambino: un livello fisiologico di vergogna e dubbio contiene l'onnipotenza senza bloccare l'esplorazione. La virtù che emerge è la volontà."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Nel quarto stadio di Erikson (età scolare, 6-12 anni), quale esito negativo si produce se il bambino non riesce nei compiti che scuola e coetanei gli propongono?",
+  "opts": [
+   "Un senso di inferiorità e di inadeguatezza, che mina la futura competenza produttiva",
+   "La confusione dei ruoli e la dispersione dell'identità, anticipate già nella fanciullezza",
+   "L'isolamento nell'età adulta, con l'incapacità di stabilire legami intimi significativi",
+   "Un ritorno a condotte di dipendenza passiva verso le figure che si prendono cura di lui"
+  ],
+  "exp": "Lo stadio 'Industriosità vs Inferiorità' corrisponde alla latenza freudiana ed è decisivo per la competenza. Il bambino ha bisogno di riuscire in compiti scolastici, sportivi e artistici per sviluppare padronanza. Se fallisce senza un sostegno adeguato, sviluppa un senso di inferiorità che può compromettere la capacità produttiva adulta. La virtù che emerge è la competenza."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Nello stadio eriksoniano 'Generatività vs Stagnazione' (età adulta), cosa si intende per 'generatività'?",
+  "opts": [
+   "La cura per la generazione che segue: figli, allievi, comunità, il desiderio di lasciare una traccia",
+   "La capacità di avere figli, assunta come criterio principale della maturità psicosociale adulta",
+   "La produttività creativa e intellettuale, misurata dal numero di opere che l'individuo realizza nella mezza età",
+   "La ricerca di un legame amoroso stabile e di una relazione intima con un partner"
+  ],
+  "exp": "Erikson allarga la generatività ben oltre la procreazione: include la guida delle generazioni future, l'impegno nel lavoro, la cura della comunità. La virtù che emerge è la cura (sollecitudine). La stagnazione, cioè il ripiegamento su di sé, è l'esito di chi rinuncia a proiettarsi verso gli altri. La ricerca di un legame intimo è il compito dello stadio precedente."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Come si distingue la teoria di Erikson da quella di Freud rispetto all'arco di tempo che descrive?",
+  "opts": [
+   "Erikson estende il modello stadiale a tutto il ciclo di vita; Freud si ferma alla pubertà",
+   "Freud descrive l'intero ciclo di vita; Erikson si limita all'infanzia e alla fanciullezza",
+   "Entrambi si concentrano sull'adolescenza, come età decisiva per la personalità adulta",
+   "L'arco è lo stesso: il modello di Erikson cambia solo i nomi delle fasi freudiane"
+  ],
+  "exp": "Freud attribuisce ai primi anni (fino al tramonto dell'Edipo) un peso decisivo e chiude la sequenza con la fase genitale della pubertà: non descrive lo sviluppo adulto. Erikson propone 8 crisi psicosociali, dall'infanzia alla vecchiaia, e dà valore alle esperienze di tutto l'arco della vita."
+ },
+ {
+  "tag": "Klein",
+  "q": "Nella posizione schizoparanoide di Melanie Klein, il meccanismo di difesa centrale è:",
+  "opts": [
+   "La scissione dell'oggetto in buono e cattivo, con la proiezione all'esterno della parte cattiva",
+   "La sublimazione delle pulsioni aggressive nel gioco, che il bambino rivolge verso i giocattoli e i coetanei",
+   "La regressione alla fase orale, che segue un'eccessiva frustrazione durante l'allattamento",
+   "La riparazione dell'oggetto danneggiato, con cui il bambino attenua il proprio senso di colpa"
+  ],
+  "exp": "Nella posizione schizoparanoide (primi 3-4 mesi) il bambino non percepisce ancora la madre come oggetto intero. Per gestire l'angoscia scinde il seno in 'buono' (che nutre, amato) e 'cattivo' (che frustra, odiato) e proietta fuori la parte cattiva; accanto alla scissione agisce l'identificazione proiettiva. L'angoscia è persecutoria: paura di essere distrutto dall'oggetto cattivo. La riparazione appartiene alla posizione depressiva."
+ },
+ {
+  "tag": "Klein",
+  "q": "La posizione depressiva kleiniana si manifesta quando:",
+  "opts": [
+   "Il bambino integra seno buono e seno cattivo, e teme di aver danneggiato con l'odio l'oggetto amato",
+   "Il bambino cade in uno stato di apatia per la separazione dalla madre, dopo un legame già formato",
+   "Il bambino scinde la madre in due figure opposte e proietta fuori di sé la parte persecutoria",
+   "L'adolescente affronta la crisi dell'identità e la separazione dalle figure dei genitori"
+  ],
+  "exp": "Nella posizione depressiva (dal 4°-6° mese) il bambino supera la scissione e percepisce la madre come persona intera, fonte insieme di amore e di frustrazione. Nascono l'angoscia depressiva (paura di aver distrutto l'oggetto amato) e il senso di colpa, che attivano le fantasie di riparazione, base della futura creatività. L'apatia da separazione è invece la depressione anaclitica di Spitz."
+ },
+ {
+  "tag": "Spitz",
+  "q": "René Spitz chiama 'ospedalismo' la sindrome che descrive:",
+  "opts": [
+   "Gli effetti di una carenza affettiva prolungata nei bambini cresciuti in istituto, senza una figura stabile",
+   "L'ansia del bambino ricoverato per cure mediche lunghe, con ricadute sul comportamento a casa",
+   "La depressione del bambino separato per alcuni mesi dalla madre, dopo che il legame con lei si è già formato",
+   "Le difficoltà di adattamento del bambino all'asilo nido, nei primi mesi dopo l'inserimento"
+  ],
+  "exp": "Spitz distingue l'ospedalismo (carenza affettiva totale e prolungata in istituto: grave ritardo fisico, cognitivo e motorio, fino alla morte nei casi estremi) dalla depressione anaclitica (separazione dalla madre dopo i 6 mesi, quando il legame è già formato; reversibile se la madre torna entro 3-5 mesi). Entrambe mostrano che al bambino non bastano le cure fisiche: serve una relazione emotiva."
+ },
+ {
+  "tag": "Spitz",
+  "q": "Il primo organizzatore psichico di Spitz è la 'risposta del sorriso'. Cosa indica?",
+  "opts": [
+   "Verso i 3 mesi il bambino sorride a qualunque configurazione simile a un volto umano visto di fronte",
+   "Il sorriso del neonato durante il sonno, spontaneo e privo di valore comunicativo o relazionale",
+   "Il riconoscimento del volto della madre, con un sorriso riservato a lei e negato agli estranei",
+   "Una reazione di orientamento agli stimoli luminosi, simile all'attrazione per i bordi a forte contrasto"
+  ],
+  "exp": "Il primo organizzatore (sorriso sociale o preoggettuale, circa 3 mesi) non è ancora rivolto alla madre, ma a uno schema di volto (fronte, occhi, naso, in movimento): indica una prima organizzazione psichica che predispone all'interazione. Il secondo organizzatore è l'angoscia dell'ottavo mese (riconoscimento della madre e paura dell'estraneo); il terzo è il 'no', verso i 15 mesi."
+ },
+ {
+  "tag": "Winnicott",
+  "q": "Cos'è l'holding nel pensiero di Winnicott?",
+  "opts": [
+   "Il contenimento fisico e psichico offerto dalla madre sufficientemente buona, che protegge il bambino",
+   "Una tecnica terapeutica che prevede il contatto fisico diretto con il paziente durante la seduta analitica",
+   "La capacità del bambino di conservare l'immagine della madre anche quando lei è assente",
+   "L'oggetto che il bambino tiene stretto per consolarsi, come una copertina o un pupazzo"
+  ],
+  "exp": "L'holding è la funzione materna di contenimento, che permette al bambino di esistere senza essere travolto dalla realtà esterna. La madre sufficientemente buona (non perfetta) all'inizio si adatta quasi del tutto al bambino, poi dosa le frustrazioni e permette il passaggio all'oggetto transizionale (la copertina, il pupazzo) e alla realtà condivisa."
+ },
+ {
+  "tag": "Winnicott",
+  "q": "Cos'è il 'falso Sé' nella teoria di Winnicott?",
+  "opts": [
+   "Una difesa del bambino che si adatta a una madre poco sintonizzata, con una personalità compiacente",
+   "L'immagine idealizzata che il bambino costruisce imitando i modelli proposti dagli adulti",
+   "La fase dell'adolescenza in cui il giovane prova identità diverse prima di sceglierne una",
+   "La maschera che il bambino usa nella latenza per nascondere le pulsioni sessuali residue"
+  ],
+  "exp": "Quando la madre non si adatta al bambino e lo costringe ad adattarsi a lei, il bambino sviluppa un falso Sé come difesa: una personalità compiacente, che non esprime la vitalità autentica. Il vero Sé è il nucleo spontaneo e creativo, che emerge solo con cure materne adeguate. Winnicott ammette anche un falso Sé sano: la buona educazione sociale."
+ },
+ {
+  "tag": "Bowlby",
+  "q": "Bowlby definisce l'attaccamento come:",
+  "opts": [
+   "Una predisposizione biologica innata, che spinge il bambino a cercare la vicinanza del caregiver",
+   "Un comportamento appreso, secondario alla soddisfazione del bisogno di nutrimento",
+   "Un legame affettivo che nasce solo dopo i 12 mesi, quando compare la permanenza dell'oggetto",
+   "Una strategia cognitiva per esplorare l'ambiente, appresa dal bambino imitando il comportamento della madre"
+  ],
+  "exp": "Bowlby, integrando etologia e psicoanalisi, sostiene che il bambino nasca con comportamenti programmati (pianto, sorriso, aggrapparsi, seguire) che attivano la protezione del caregiver. L'attaccamento non deriva dal nutrimento (la teoria della 'spinta secondaria', o 'cupboard love'): è una motivazione primaria, adattiva per la sopravvivenza."
+ },
+ {
+  "tag": "Bowlby",
+  "q": "Nella seconda fase dell'attaccamento di Bowlby ('attaccamento in formazione', circa 2-7 mesi), cosa fa il bambino?",
+  "opts": [
+   "Risponde in modo preferenziale alle persone familiari, ma non protesta ancora quando la madre si allontana",
+   "Protesta con forza quando la madre si allontana e mostra una paura evidente verso gli estranei",
+   "Risponde allo stesso modo a qualunque persona, senza ancora distinguere chi si prende cura di lui ogni giorno",
+   "Comprende gli scopi e i piani della madre, e negozia con lei i tempi e i modi della separazione"
+  ],
+  "exp": "Bowlby descrive quattro fasi: 1) pre-attaccamento (0-2 mesi): segnali rivolti a chiunque; 2) attaccamento in formazione (2-7 mesi): il bambino riconosce e preferisce le figure familiari, ma non protesta per la separazione; 3) attaccamento vero e proprio (7-24 mesi): protesta alla separazione, paura dell'estraneo, uso della madre come base sicura; 4) relazione reciproca corretta secondo lo scopo (dai 2 anni)."
+ },
+ {
+  "tag": "Bowlby",
+  "q": "Cos'è il 'modello operativo interno' nella teoria di Bowlby?",
+  "opts": [
+   "Una rappresentazione interna della relazione con la figura di attaccamento, prototipo delle relazioni future",
+   "Una rappresentazione delle regole del gioco condivise con i coetanei, che si forma nell'età scolare",
+   "Un meccanismo cognitivo che pianifica le azioni future e regola il sistema motivazionale dell'esplorazione attiva",
+   "La mappa della casa che il bambino costruisce mentre esplora l'ambiente a partire dalla base sicura"
+  ],
+  "exp": "Il modello operativo interno è la rappresentazione mentale che il bambino costruisce a partire dalle esperienze col caregiver: se il caregiver è affidabile, il bambino si rappresenta come degno di amore e gli altri come affidabili. Questo schema orienta le relazioni anche in età adulta."
+ },
+ {
+  "tag": "Ainsworth",
+  "q": "Nello stile di attaccamento 'insicuro-ambivalente' (Ainsworth), come si comporta il bambino al ritorno della madre?",
+  "opts": [
+   "Mostra un forte disagio, difficile da calmare, e oscilla tra ricerca del contatto e rifiuto rabbioso",
+   "Ignora la madre ed evita il contatto, e continua a giocare come prima della separazione",
+   "Cerca il contatto, si calma in fretta e riprende sereno il gioco esplorativo nella stanza",
+   "Mostra comportamenti contraddittori senza una strategia, con immobilizzazioni e gesti stereotipati"
+  ],
+  "exp": "L'attaccamento ambivalente (o ansioso-resistente, tipo C) nasce da cure imprevedibili: la madre a volte risponde, a volte no. Il bambino sviluppa ipervigilanza: protesta intensamente alla separazione e al ritorno chiede il contatto ma poi lo respinge. Gli altri stili sono il sicuro (B), l'evitante (A) e il disorganizzato (D)."
+ },
+ {
+  "tag": "Ainsworth",
+  "q": "Lo stile di attaccamento 'disorganizzato-disorientato', aggiunto da Main e Solomon, è associato a:",
+  "opts": [
+   "Maltrattamento, grave trascuratezza o un caregiver che spaventa: la fonte di sicurezza è anche fonte di paura",
+   "Cure distaccate ma non traumatiche, con un caregiver che respinge in modo sistematico le richieste di contatto del bambino",
+   "Una madre incoerente, a volte disponibile e a volte assente, che alimenta l'ansia del bambino",
+   "Un temperamento difficile del bambino, con alta reattività fisiologica e scarsa autoregolazione"
+  ],
+  "exp": "Nello stile D il bambino vive un paradosso senza soluzione: il caregiver, da cui dovrebbe cercare protezione, è anche fonte di paura. Ne derivano comportamenti contraddittori e l'assenza di una strategia coerente. Lo stile D si associa anche a genitori con lutti o traumi non elaborati, ed è tra i predittori più forti di psicopatologia futura."
+ },
+ {
+  "tag": "Bronfenbrenner",
+  "q": "Nel modello ecologico di Bronfenbrenner, l'esosistema comprende:",
+  "opts": [
+   "Contesti in cui il bambino non entra direttamente, ma che influenzano la sua vita, come il lavoro dei genitori",
+   "I contesti in cui il bambino vive e agisce ogni giorno in prima persona, come la famiglia, la scuola e il gruppo dei pari",
+   "Le relazioni tra i contesti di vita del bambino, come i rapporti tra la famiglia e gli insegnanti",
+   "I valori, le credenze e le norme della cultura in cui il bambino cresce, condivisi dalla società"
+  ],
+  "exp": "L'esosistema comprende contesti che non coinvolgono direttamente il bambino ma che hanno effetti indiretti su di lui. Es.: turni di lavoro stressanti dei genitori incidono sulla qualità dell'interazione col figlio. Microsistema: i contesti vissuti in prima persona; mesosistema: le relazioni fra microsistemi; macrosistema: la cultura."
+ },
+ {
+  "tag": "Bronfenbrenner",
+  "q": "Il cronosistema, aggiunto da Bronfenbrenner alla sua teoria, introduce nel modello la dimensione:",
+  "opts": [
+   "Temporale: i cambiamenti storici e biografici che trasformano nel tempo la struttura dei sistemi",
+   "Geografica: il peso del luogo fisico e delle caratteristiche del territorio sullo sviluppo",
+   "Biologica: i cambiamenti fisici legati alla maturazione del sistema nervoso e alla pubertà",
+   "Culturale: le credenze e i valori condivisi che orientano le pratiche educative di una società"
+  ],
+  "exp": "Il cronosistema introduce il tempo come variabile: lo stesso evento (es. il divorzio dei genitori) ha effetti diversi a seconda dell'epoca storica e dell'età del bambino. I sistemi ecologici non sono statici, ma cambiano nel tempo."
+ },
+ {
+  "tag": "Bronfenbrenner",
+  "q": "Il mesosistema nel modello di Bronfenbrenner è:",
+  "opts": [
+   "L'insieme delle relazioni tra due o più microsistemi, come il rapporto tra famiglia e scuola",
+   "La somma dei microsistemi, cioè l'insieme degli ambienti in cui il bambino vive direttamente",
+   "Il livello dei valori e delle credenze culturali, che avvolge e orienta tutti gli altri sistemi",
+   "L'ambiente di lavoro dei genitori, che influenza il figlio anche se lui non vi partecipa"
+  ],
+  "exp": "Il mesosistema non è la somma dei microsistemi, ma l'insieme delle relazioni tra di essi. Es.: una buona comunicazione tra genitori e insegnanti rafforza sia il contesto familiare sia quello scolastico."
+ },
+ {
+  "tag": "Selman",
+  "q": "Nel modello dell'assunzione di prospettiva di Selman, cosa caratterizza lo stadio della 'terza persona' (o mutuo), intorno ai 10-12 anni?",
+  "opts": [
+   "La capacità di guardare la relazione da osservatore imparziale, tenendo insieme le due prospettive",
+   "La difficoltà di distinguere il proprio punto di vista da quello degli altri, che il bambino confonde",
+   "La capacità di mettersi nei panni dell'altro, senza però considerare insieme i due punti di vista",
+   "La comprensione che ogni prospettiva si inserisce in un sistema sociale fatto di norme e di leggi"
+  ],
+  "exp": "Selman descrive 5 livelli: 0 egocentrico (3-6 anni); 1 soggettivo o sociale-informativo (6-8); 2 auto-riflessivo (8-10): si vede il proprio punto di vista con gli occhi dell'altro, ma un punto di vista alla volta; 3 della terza persona o mutuo (10-12): si esce dalla relazione e la si guarda da osservatore imparziale; 4 sociale (dai 12): le prospettive si inseriscono nel sistema sociale."
+ },
+ {
+  "tag": "Sviluppo morale",
+  "q": "Nella teoria dello sviluppo morale di Piaget, cosa caratterizza la 'morale eteronoma' (realismo morale)?",
+  "opts": [
+   "Il giudizio dipende dal danno materiale prodotto, e la regola è imposta dall'adulto e immutabile",
+   "Il giudizio dipende dalle intenzioni di chi agisce, più che dalle conseguenze materiali dell'azione",
+   "La regola nasce dall'accordo fra pari e si può cambiare, se tutti i giocatori sono d'accordo",
+   "Il bambino non conosce ancora le regole e gioca senza seguire criteri condivisi con gli altri"
+  ],
+  "exp": "Nella morale eteronoma (fino agli 8-9 anni) il bambino giudica le azioni dalle conseguenze materiali, non dalle intenzioni. Nella storia di Piaget, chi rompe 15 tazze per sbaglio è 'più cattivo' di chi ne rompe una mentre cerca di prendere di nascosto la marmellata. Le regole sono sacre, imposte dagli adulti, immutabili. Il passaggio alla morale autonoma avviene con la cooperazione fra pari e la decentrazione."
+ },
+ {
+  "tag": "Sviluppo morale",
+  "q": "Nel modello di Kohlberg il livello 'postconvenzionale' lo raggiungono solo alcuni adulti. Cosa lo caratterizza?",
+  "opts": [
+   "Il ragionamento su diritti e principi etici universali, anche in contrasto con le leggi",
+   "L'obbedienza alle regole per evitare la punizione da parte di chi detiene l'autorità",
+   "Il rispetto della legge e dell'ordine sociale, come valore da difendere in ogni situazione",
+   "La ricerca dell'approvazione altrui, secondo il modello del 'bravo ragazzo' e della 'brava ragazza'"
+  ],
+  "exp": "Il livello postconvenzionale (stadi 5 e 6) va oltre leggi e convenzioni. Lo stadio 5 riconosce il contratto sociale e i diritti individuali; lo stadio 6 si fonda su principi etici universali (giustizia, dignità umana), validi anche quando contrastano con le leggi. Kohlberg cita Gandhi e Martin Luther King. Obbedienza per evitare la punizione: stadio 1; 'bravo ragazzo': stadio 3; legge e ordine: stadio 4."
+ },
+ {
+  "tag": "Sviluppo morale",
+  "q": "Carol Gilligan critica Kohlberg sostenendo che la sua teoria:",
+  "opts": [
+   "È costruita su campioni maschili e trascura l'etica della cura, a favore di quella dei diritti",
+   "Non considera i bambini in età prescolare, che distinguono già le norme morali dalle convenzioni",
+   "Sopravvaluta il ruolo dell'empatia e delle emozioni nel ragionamento morale degli adolescenti",
+   "Trascura il ruolo della punizione nella formazione morale, che per Gilligan resta centrale"
+  ],
+  "exp": "Gilligan ('Con voce di donna', 1982) osserva che Kohlberg ha costruito il modello su soggetti maschili. Le donne tenderebbero a ragionare in termini di cura, responsabilità e relazioni, non solo di diritti e giustizia astratta. La sua critica ha aperto il dibattito sul genere nella psicologia morale."
+ },
+ {
+  "tag": "Sviluppo morale",
+  "q": "Elliot Turiel, con la teoria dei domini, mostra che già intorno ai 3 anni i bambini distinguono:",
+  "opts": [
+   "Le convenzioni sociali, regole modificabili, dalle norme morali, legate al danno arrecato agli altri",
+   "Il giusto dall'ingiusto in base alla sanzione dell'adulto, secondo il realismo morale descritto da Piaget",
+   "Le azioni compiute con intenzione da quelle compiute per errore, come nelle storie di Piaget",
+   "Le norme religiose da quelle civili, in base alla fonte, sacra o laica, che le stabilisce"
+  ],
+  "exp": "Turiel (con le ricerche di Smetana) mostra che i bambini piccoli non confondono le convenzioni (es. mangiare con le mani) con le norme morali (es. picchiare un compagno). La distinzione si basa sul danno intrinseco, non sull'autorità: la regola morale resta valida anche se un adulto la abolisce. Questo mette in discussione l'idea che la morale infantile dipenda solo dall'obbedienza."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Cosa dimostra l'esperimento del pupazzo Bobo di Bandura (1961)?",
+  "opts": [
+   "I bambini imitano l'aggressività vista in un modello adulto, anche senza ricevere un rinforzo diretto",
+   "I bambini imitano i comportamenti aggressivi solo se l'adulto presente li premia subito dopo per averli imitati",
+   "L'aggressività è un tratto innato, poco modificabile dalle esperienze educative e dall'ambiente",
+   "Solo i bambini con un temperamento aggressivo imitano l'aggressività che osservano negli adulti"
+  ],
+  "exp": "Nell'esperimento del 1961 i bambini che avevano visto un adulto colpire il pupazzo lo imitavano senza alcun rinforzo: è l'apprendimento osservativo (modeling). Nella variante del 1965 il modello veniva premiato o punito: il premio al modello aumentava l'imitazione (rinforzo vicario), ma anche chi aveva visto il modello punito sapeva riprodurre le azioni, se riceveva un incentivo. Bandura ne ricava la distinzione tra apprendimento ed esecuzione."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Il 'disimpegno morale' di Bandura descrive i meccanismi che permettono a persone comuni di fare del male senza sentirsi in colpa. Quale dei seguenti è uno di questi meccanismi?",
+  "opts": [
+   "La deumanizzazione della vittima, che la priva della dignità umana e rende lecita l'aggressione",
+   "L'autosanzione anticipata, cioè la vergogna provata nell'immaginare le conseguenze dell'azione",
+   "Il senso di responsabilità personale, rafforzato da un locus of control di tipo interno",
+   "La riparazione del danno, con cui l'autore restituisce alla vittima ciò che le ha tolto"
+  ],
+  "exp": "Bandura individua 8 meccanismi: giustificazione morale, etichettamento eufemistico, confronto vantaggioso, dislocamento della responsabilità, diffusione della responsabilità, distorsione delle conseguenze, deumanizzazione della vittima, attribuzione di colpa alla vittima. La deumanizzazione (vittime presentate come animali, parassiti, nemici inferiori) spegne il freno empatico ed è usata nella propaganda. L'autosanzione è invece il meccanismo che il disimpegno disattiva."
+ },
+ {
+  "tag": "Sviluppo del linguaggio",
+  "q": "Cos'è il LAD (Language Acquisition Device) di Chomsky?",
+  "opts": [
+   "Un dispositivo mentale innato con i principi della grammatica universale, comuni a tutte le lingue",
+   "Un programma didattico per l'apprendimento delle lingue straniere nella scuola primaria",
+   "Il rinforzo con cui i genitori modellano il linguaggio del figlio, premiando le forme corrette e ignorando le altre",
+   "L'area di Broca, che Chomsky indica come la sede anatomica in cui si forma la grammatica"
+  ],
+  "exp": "Chomsky sostiene che il bambino nasca predisposto al linguaggio (non a una lingua specifica). Il LAD contiene i principi della grammatica universale, con cui il bambino formula ipotesi sulla struttura della propria lingua madre partendo da un input povero. L'idea di un periodo critico per il linguaggio, fino alla pubertà, è di Lenneberg (1967)."
+ },
+ {
+  "tag": "Sviluppo del linguaggio",
+  "q": "Qual è la principale critica alla teoria innatista del linguaggio di Chomsky?",
+  "opts": [
+   "Trascura il contesto sociale e l'interazione, mentre l'acquisizione è graduale e mediata dall'adulto",
+   "Dà troppo peso all'imitazione e al rinforzo dei genitori nel modellare, passo dopo passo, il linguaggio del bambino",
+   "Non spiega perché i bambini non facciano mai errori grammaticali durante l'acquisizione",
+   "Prevede un'acquisizione troppo lenta, mentre i bambini imparano a parlare in pochi mesi"
+  ],
+  "exp": "I critici osservano che l'acquisizione è graduale e dipende molto dall'interazione sociale (da qui la prospettiva interazionista di Bruner), che le lingue del mondo variano molto e che il bambino ha un ruolo più attivo e legato al contesto di quanto preveda Chomsky. Imitazione e rinforzo sono invece la spiegazione di Skinner, che Chomsky critica."
+ },
+ {
+  "tag": "Sviluppo del linguaggio",
+  "q": "Il LASS (Language Acquisition Support System) di Bruner si contrappone al LAD di Chomsky perché:",
+  "opts": [
+   "Il contesto sociale e i 'format' di interazione con l'adulto sono essenziali all'acquisizione",
+   "Nega ogni predisposizione biologica al linguaggio, in netto contrasto con l'innatismo di Chomsky",
+   "Il linguaggio si sviluppa attraverso il rinforzo operante, come nel comportamentismo di Skinner",
+   "La grammatica universale si apprende imitando i modelli linguistici degli adulti vicini"
+  ],
+  "exp": "Bruner non nega la predisposizione biologica, ma sostiene che serva anche un sistema di supporto sociale (LASS). I 'format', cioè routine di interazione condivisa come giochi, filastrocche e cucù-settete, offrono la cornice in cui il linguaggio si sviluppa. È una posizione interazionista."
+ },
+ {
+  "tag": "Comportamentismo",
+  "q": "La 'legge dell'effetto' di Thorndike stabilisce che:",
+  "opts": [
+   "Un legame S-R seguito da soddisfazione si rafforza; uno seguito da disagio tende a indebolirsi",
+   "La forza di un legame S-R dipende dal numero delle ripetizioni, a prescindere dalle conseguenze",
+   "Tende a ricomparire la risposta più recente, qualunque sia stato il suo effetto sull'organismo",
+   "Si apprende solo con attenzione focalizzata, come mostrano le ricerche sull'apprendimento latente"
+  ],
+  "exp": "La legge dell'effetto (esperimenti con i gatti nella 'gabbia problema') anticipa il condizionamento operante di Skinner: le associazioni seguite da soddisfazione si fissano, quelle seguite da disagio si indeboliscono. Nella revisione dei primi anni Trenta Thorndike conclude che il premio agisce molto più della punizione. Il peso delle ripetizioni è la 'legge dell'esercizio'."
+ },
+ {
+  "tag": "Comportamentismo",
+  "q": "Nel condizionamento classico di Pavlov, l'estinzione si verifica quando:",
+  "opts": [
+   "Lo stimolo condizionato si presenta più volte senza quello incondizionato, e la risposta si attenua",
+   "L'animale smette di rispondere per abituazione, dopo una lunga esposizione allo stimolo incondizionato",
+   "La risposta condizionata si estende a stimoli simili all'originale, e il legame si indebolisce",
+   "L'animale impara a rispondere solo allo stimolo condizionato e non agli stimoli simili"
+  ],
+  "exp": "L'estinzione avviene quando lo stimolo condizionato (SC) si presenta più volte senza lo stimolo incondizionato (SI): la risposta condizionata si indebolisce fino a scomparire. Il 'recupero spontaneo' mostra però che l'estinzione è inibizione, non cancellazione: dopo una pausa la risposta può ricomparire. Estendere la risposta a stimoli simili è la generalizzazione; rispondere solo allo SC è la discriminazione."
+ },
+ {
+  "tag": "Comportamentismo",
+  "q": "Il neocomportamentismo di Tolman introduce il concetto di 'mappe cognitive' per spiegare:",
+  "opts": [
+   "Ratti e umani costruiscono rappresentazioni interne dell'ambiente, non semplici catene S-R",
+   "I disegni dell'ambiente familiare che i bambini realizzano, studiati da Tolman nelle scuole",
+   "Le strategie di orientamento negli edifici, misurate da Tolman con questionari agli adulti",
+   "La memoria dei percorsi in un labirinto, fondata sul rinforzo diretto e sulla ripetizione"
+  ],
+  "exp": "Tolman introduce variabili intervenienti tra stimolo e risposta (modello S-O-R). Con l'apprendimento latente mostra che i ratti costruiscono mappe cognitive del labirinto anche senza rinforzo, e le usano quando compare un premio. L'apprendimento avviene dentro l'organismo e non si riduce alla connessione S-R: è un'anticipazione del cognitivismo."
+ },
+ {
+  "tag": "Piaget",
+  "q": "Nel modello piagetiano, assimilazione e accomodamento sono i due poli dell'adattamento. Quale affermazione è corretta?",
+  "opts": [
+   "L'assimilazione integra la realtà negli schemi esistenti; l'accomodamento modifica gli schemi",
+   "L'assimilazione modifica gli schemi per adattarli alla realtà; l'accomodamento la integra negli schemi",
+   "Sono fasi in successione: prima si assimila tutto, poi si accomoda, poi si torna all'equilibrio",
+   "L'accomodamento è proprio del pensiero formale; l'assimilazione del pensiero operatorio concreto"
+  ],
+  "exp": "L'assimilazione porta la realtà dentro gli schemi già presenti (es. chiamare 'bau' ogni animale peloso). L'accomodamento modifica gli schemi quando l'assimilazione non basta (es. distinguere il cane dal gatto). I due processi agiscono insieme; l'equilibrazione li bilancia verso stati di maggiore complessità."
+ },
+ {
+  "tag": "Piaget",
+  "q": "Nello stadio preoperatorio (2-7 anni) di Piaget, l'egocentrismo cognitivo non è egoismo morale, ma:",
+  "opts": [
+   "L'incapacità di decentrarsi: il bambino confonde il proprio punto di vista con la realtà",
+   "L'incapacità di distinguere sé dagli oggetti, tipica dei primi mesi della fase senso-motoria",
+   "Una tendenza narcisistica della personalità, legata a carenze affettive nei primi anni",
+   "La dipendenza dal caregiver, che rallenta la costruzione autonoma delle strutture cognitive"
+  ],
+  "exp": "Nell'esperimento delle tre montagne il bambino preoperatorio, a cui si chiede come vede le montagne una bambola dall'altra parte del tavolo, descrive la propria veduta. Non è egoismo, ma incapacità cognitiva di decentrarsi. L'egocentrismo si supera gradualmente con lo stadio operatorio concreto."
+ },
+ {
+  "tag": "Vygotskij",
+  "q": "Cos'è la 'zona di sviluppo prossimale' di Vygotskij?",
+  "opts": [
+   "La distanza tra ciò che il bambino sa fare da solo e ciò che sa fare con la guida di un esperto",
+   "Il livello di sviluppo che il bambino ha già raggiunto e che gli permette di agire da solo",
+   "Il programma biologico di sviluppo cognitivo, che procede a prescindere dall'educazione",
+   "L'area della corteccia prefrontale che governa le funzioni psichiche superiori"
+  ],
+  "exp": "La zona di sviluppo prossimale è lo spazio dell'apprendimento potenziale: l'insegnamento efficace si colloca lì, né sotto né sopra. Ciò che il bambino sa fare da solo è il livello di sviluppo attuale. Il termine scaffolding (impalcatura), il sostegno temporaneo dell'adulto, è di Wood, Bruner e Ross (1976), che riprendono l'idea di Vygotskij."
+ },
+ {
+  "tag": "Vygotskij",
+  "q": "Nello sviluppo dei concetti in Vygotskij, cosa caratterizza i 'pseudoconcetti'?",
+  "opts": [
+   "Raggruppamenti in apparenza simili ai concetti adulti, ma fondati su tratti percettivi concreti",
+   "Mucchi di oggetti riuniti a caso, senza un criterio, come nei primi tentativi di classificazione",
+   "Gruppi fondati su legami pratici o affettivi, che cambiano da un oggetto all'altro",
+   "Categorie fondate su un'astrazione vera, che il ragazzo usa con consapevolezza in adolescenza"
+  ],
+  "exp": "Lo pseudoconcetto è l'ultima forma del pensiero per complessi: il bambino raggruppa gli oggetti come farebbe l'adulto (es. tutti i triangoli), ma in base a tratti percettivi concreti, non a un'astrazione vera. Il risultato coincide con quello adulto, il processo no: per questo adulti e bambini si capiscono. Prima vengono i mucchi sincretici e i complessi; dopo, in adolescenza, i concetti veri."
+ },
+ {
+  "tag": "Bruner",
+  "q": "Nella teoria di Bruner, quali sono le tre forme di rappresentazione mentale?",
+  "opts": [
+   "Esecutiva (azione), iconica (immagine), simbolica (linguaggio): coesistono nell'adulto",
+   "Senso-motoria, preoperatoria e operatoria concreta, riprese da Bruner dagli stadi di Piaget",
+   "Uditiva, visiva e cinestetica, cioè i tre canali sensoriali preferiti nell'apprendimento",
+   "Concreta, formale e astratta: tre livelli crescenti di uso dei simboli nell'età adulta"
+  ],
+  "exp": "Bruner distingue tre sistemi di rappresentazione: esecutiva o attiva (la conoscenza nel corpo e nell'azione), iconica (le immagini mentali) e simbolica (il linguaggio e i simboli). A differenza degli stadi di Piaget, le tre forme coesistono nell'adulto, e l'apprendimento efficace le usa tutte."
+ },
+ {
+  "tag": "Mahler e Stern",
+  "q": "Nel processo di separazione-individuazione di Mahler, cosa caratterizza il sottostadio del 'riavvicinamento' (15-24 mesi)?",
+  "opts": [
+   "Una crisi tra autonomia e bisogno della madre: il bambino la segue come un'ombra e poi le sfugge",
+   "Un'indifferenza alla presenza o all'assenza della madre, come nelle prime settimane di vita",
+   "Un'esplorazione euforica dell'ambiente, con brevi ritorni dalla madre per 'fare il pieno' emotivo",
+   "Le prime reazioni all'estraneo, con lo sguardo che confronta il volto materno con quello di altri"
+  ],
+  "exp": "Nel riavvicinamento il bambino, che ormai cammina, scopre la propria separatezza e insieme la propria dipendenza: segue la madre come un'ombra e poi si allontana di scatto (shadowing e darting away). L'esplorazione euforica con il 'rifornimento' emotivo è la sperimentazione (10-15 mesi); il confronto col volto dell'estraneo è la differenziazione (5-10 mesi). Se la madre accoglie la crisi, il bambino arriva alla costanza dell'oggetto libidico."
+ },
+ {
+  "tag": "Mahler e Stern",
+  "q": "Daniel Stern, con il concetto di 'Sé nucleare' (2-7 mesi), intende:",
+  "opts": [
+   "Il senso di essere un agente distinto, con un corpo coeso e affetti propri, nato nell'interazione",
+   "Il nucleo genetico della personalità, con tratti di temperamento stabili e riconoscibili fin dalla nascita",
+   "Uno stato originario di fusione con la madre, che precede ogni distinzione fra sé e l'altro",
+   "Il nucleo pulsionale primario della prima infanzia, che corrisponde all'Es di Freud"
+  ],
+  "exp": "Stern, partendo dall'infant research, rivaluta le capacità precoci del bambino e rifiuta l'idea di una fusione iniziale con la madre. Descrive quattro sensi del Sé: emergente (0-2 mesi), nucleare (2-7 mesi: agente, coesione corporea, affettività, continuità), soggettivo (7-15 mesi: è qui che conta la sintonizzazione affettiva del caregiver) e verbale (dai 15 mesi)."
+ },
+ {
+  "tag": "Harlow",
+  "q": "Cosa dimostrano gli esperimenti di Harry Harlow con i piccoli di macaco?",
+  "opts": [
+   "Il contatto corporeo e il conforto contano più del cibo: i piccoli preferiscono la madre di stoffa",
+   "Il bisogno primario del piccolo è il cibo: si lega alla figura che lo nutre, anche se è di metallo",
+   "I piccoli separati dalla madre alla nascita non sviluppano alcun legame con un sostituto",
+   "L'attaccamento dei macachi coincide in ogni aspetto con quello umano, inclusa la sua parte simbolica"
+  ],
+  "exp": "Harlow mette in crisi la teoria della spinta secondaria (attaccamento derivato dal nutrimento), sostenuta da psicoanalisi e comportamentismo. I piccoli allevati con due madri surrogate passano quasi tutto il tempo aggrappati alla madre di stoffa morbida, anche quando il latte viene dalla madre di fil di ferro. Il conforto da contatto è una motivazione primaria."
+ },
+ {
+  "tag": "Ciclo di vita",
+  "q": "Secondo Baltes, lo sviluppo lungo il ciclo di vita è fatto di 'guadagni e perdite' simultanei. Cosa significa?",
+  "opts": [
+   "Ogni fase porta acquisizioni e declini in ambiti diversi, senza una direzione unica verso il meglio",
+   "Con l'età si perde sul piano cognitivo e si guadagna in saggezza, con una compensazione costante",
+   "Il declino cognitivo della vecchiaia è bilanciato dalle reti sociali, che proteggono l'anziano",
+   "Le perdite superano i guadagni solo in età avanzata; prima lo sviluppo è pura crescita"
+  ],
+  "exp": "Baltes supera la visione dello sviluppo come crescita seguita da declino. In ogni fase della vita ci sono insieme guadagni e perdite, in ambiti diversi: lo sviluppo è multidirezionale, multidimensionale e plastico. La strategia SOC (selezione, ottimizzazione, compensazione) descrive come le persone gestiscono le perdite."
+ },
+ {
+  "tag": "Ciclo di vita",
+  "q": "Tra i principi della teoria del corso di vita di Glen Elder c'è quello delle 'vite collegate' (linked lives). Cosa descrive?",
+  "opts": [
+   "Le vite individuali sono interdipendenti: lo sviluppo si svolge dentro reti di relazioni sociali",
+   "La trasmissione dei tratti di personalità da una generazione all'altra, dai genitori ai figli",
+   "Il peso della maturazione biologica sulle scelte di vita, con la pubertà come snodo principale",
+   "Il legame tra le esperienze dell'infanzia e la traiettoria adulta, lungo l'intero corso di vita"
+  ],
+  "exp": "Il principio delle vite collegate sottolinea l'interdipendenza: ognuno costruisce la propria traiettoria in relazione con genitori, partner, amici, figli, colleghi, e i cambiamenti nella vita di uno toccano anche gli altri. Gli altri principi di Elder: tempo e luogo storico, tempi della vita (timing), capacità di agire (agency)."
+ },
+ {
+  "tag": "Dinamiche di gruppo",
+  "q": "Wilfred Bion distingue il 'gruppo di lavoro' dagli 'assunti di base'. Cosa distingue questi due livelli?",
+  "opts": [
+   "Il gruppo di lavoro è razionale e orientato al compito; gli assunti di base sono emozioni inconsce che lo ostacolano",
+   "Il gruppo di lavoro segue metodi razionali; gli assunti di base sono intuizioni creative e consapevoli che lo arricchiscono",
+   "Il gruppo di lavoro è piccolo e stabile; gli assunti di base caratterizzano le grandi organizzazioni",
+   "Gli assunti di base compaiono solo nei gruppi di terapia, mai nei gruppi di lavoro delle organizzazioni"
+  ],
+  "exp": "Bion osserva che ogni gruppo funziona su due livelli: uno conscio, razionale e orientato al compito, e uno inconscio, dominato dagli assunti di base, difese contro l'ansia. I tre assunti di base (dipendenza, attacco-fuga, accoppiamento) distolgono il gruppo dal compito reale. Si presentano in qualunque gruppo."
+ },
+ {
+  "tag": "Dinamiche di gruppo",
+  "q": "Negli esperimenti di Kurt Lewin (con Lippitt e White), quali effetti ha sul gruppo lo stile di leadership democratico?",
+  "opts": [
+   "Partecipazione, coesione e motivazione, con un lavoro che prosegue anche quando il leader si allontana",
+   "Alta produttività ma bassa soddisfazione dei membri, con aggressività o apatia quando il leader è assente",
+   "Scarsa organizzazione e poca coesione, con attività disperse e poco produttive",
+   "Massima efficienza ma poca creatività, perché la gerarchia rigida frena il pensiero divergente"
+  ],
+  "exp": "Negli esperimenti con gruppi di ragazzi la leadership democratica produce collaborazione, motivazione intrinseca e coesione, e il lavoro continua anche senza il leader. La leadership autoritaria dà alta produttività, ma aggressività o apatia quando il leader manca; quella laissez-faire porta disorganizzazione e scarsa coesione."
+ },
+ {
+  "tag": "Dinamiche di gruppo",
+  "q": "Le 'comunità di pratica' di Étienne Wenger si basano su tre elementi fondamentali. Quali?",
+  "opts": [
+   "Un dominio di interesse condiviso, una comunità di relazioni, una pratica come repertorio comune",
+   "Regole esplicite, una gerarchia di ruoli e la valutazione periodica affidata a un supervisore",
+   "Vicinanza geografica, un contratto di appartenenza e un referente nominato dall'istituzione",
+   "Obiettivi definiti, scadenze rigide e una leadership scelta in base alle competenze certificate"
+  ],
+  "exp": "Wenger (con Lave) descrive le comunità di pratica come aggregazioni informali fondate su un dominio condiviso (interesse comune), una comunità (relazioni di rispetto e aiuto reciproco) e una pratica (repertorio condiviso di strumenti, storie, metodi). Sono un modello per la formazione continua degli insegnanti."
+ },
+ {
+  "tag": "Sviluppo atipico",
+  "q": "Nel DSM-5, quali sono i due domini diagnostici dei Disturbi dello Spettro dell'Autismo?",
+  "opts": [
+   "Deficit di comunicazione e interazione sociale; comportamenti e interessi ristretti e ripetitivi",
+   "Ritardo nel linguaggio espressivo e comportamenti aggressivi frequenti verso i compagni",
+   "Un QI inferiore alla media, con difficoltà di apprendimento nella lettura e nel calcolo",
+   "Disattenzione persistente, con iperattività e impulsività presenti in più contesti di vita"
+  ],
+  "exp": "Il DSM-5 (2013) riunisce le diagnosi precedenti (autismo, Asperger, disturbo pervasivo non specificato) nei Disturbi dello Spettro dell'Autismo. I due domini sono: 1) deficit persistenti di comunicazione e interazione sociale (reciprocità, comunicazione non verbale, relazioni); 2) comportamenti, interessi o attività ristretti e ripetitivi, inclusa l'iper- o ipo-reattività sensoriale. Disattenzione e iperattività descrivono l'ADHD."
+ },
+ {
+  "tag": "Sviluppo atipico",
+  "q": "Nei casi gravi la deprivazione affettiva può causare il Disturbo Reattivo dell'Attaccamento (DSM-5). Quale scenario lo descrive meglio?",
+  "opts": [
+   "Un bambino cresciuto in istituto senza una figura stabile, ritirato, che non cerca né accetta conforto",
+   "Un bambino che preferisce la madre al padre, perché trascorre più tempo con lei durante il giorno",
+   "Un bambino che, dopo un cambio di classe, mostra per alcune settimane ansia e diffidenza verso il nuovo maestro",
+   "Un bambino evitante che ignora la madre al rientro nella Strange Situation, cresciuto in famiglia"
+  ],
+  "exp": "Il Disturbo Reattivo dell'Attaccamento colpisce bambini cresciuti senza una figura di accudimento stabile (es. lunghi periodi in istituto): il bambino è inibito e ritirato, raramente cerca o accetta conforto. Il DSM-5 separa da questo quadro il Disturbo da impegno sociale disinibito, con familiarità indiscriminata verso gli estranei. Gli stili insicuri (A, C, D) presuppongono invece una relazione con una figura specifica."
+ },
+ {
+  "tag": "Fasi dello sviluppo",
+  "q": "La fanciullezza (6-11 anni circa) è il 'periodo di latenza' della psicoanalisi. Sul piano cognitivo e sociale, cos'altro la caratterizza?",
+  "opts": [
+   "Consolidamento psicomotorio, pensiero logico concreto, adattamento alla scuola, condotte prosociali",
+   "La comparsa del pensiero ipotetico-deduttivo, applicato a contenuti astratti e simbolici",
+   "Il massimo dell'egocentrismo cognitivo e una grande difficoltà a considerare il punto di vista degli altri",
+   "La crisi dell'identità e la ricerca di modelli tra i coetanei, lontano dalle figure familiari"
+  ],
+  "exp": "La fanciullezza corrisponde allo stadio operatorio concreto di Piaget: il pensiero diventa logico, ma resta legato al concreto. Sul piano sociale è il periodo delle condotte prosociali, delle regole e della cooperazione. La latenza freudiana descrive la quiete pulsionale che libera energia per l'apprendimento."
+ },
+ {
+  "tag": "Fasi dello sviluppo",
+  "q": "In preadolescenza (11-13/14 anni) il pensiero resta in buona parte operatorio-concreto. Quale capacità manca ancora in modo significativo?",
+  "opts": [
+   "La metarappresentazione, cioè riflettere sul proprio pensiero, che si afferma con l'adolescenza",
+   "Il ragionamento logico di base, che a questa età resta ancora immaturo e frammentario",
+   "L'uso del linguaggio complesso, con un lessico ricco e il controllo delle frasi subordinate",
+   "Il riconoscimento delle emozioni altrui, che compare solo con l'ingresso nell'adolescenza"
+  ],
+  "exp": "In preadolescenza il pensiero conserva molti aspetti concreti: riflettere sul pensiero stesso (metacognizione, metarappresentazione) è ancora difficile. Questa capacità si sviluppa pienamente in adolescenza, con il pensiero formale piagetiano (operazioni su operazioni)."
+ },
+ {
+  "tag": "Fasi dello sviluppo",
+  "q": "Secondo il modello psicologico integrato, l'adolescenza è segnata da una contraddizione tra:",
+  "opts": [
+   "Uno sviluppo cognitivo quasi completo e una forte centrazione affettiva su di sé",
+   "Capacità motorie mature e un pensiero ancora fermo allo stadio operatorio concreto",
+   "Un forte bisogno di regole esterne e il rifiuto di ogni relazione con i coetanei",
+   "Un pensiero formale maturo e l'assenza di empatia, che compare solo più tardi"
+  ],
+  "exp": "L'adolescenza porta la piena maturazione cognitiva (pensiero ipotetico-deduttivo, capacità critica e riflessiva) e insieme una forte centrazione affettiva su di sé. Da qui la 'crisi adolescenziale': la capacità di pensare a sé e agli altri è raffinata, ma le emozioni sono intense e instabili."
+ },
+ {
+  "tag": "Ciclo di vita",
+  "q": "Cosa distingue la 'psicologia dell'arco di vita' dalla tradizionale 'psicologia dell'età evolutiva'?",
+  "opts": [
+   "Studia lo sviluppo per tutta la vita, e ne considera il contesto storico e culturale",
+   "Si occupa solo dell'età adulta e della vecchiaia, e lascia l'infanzia alla psicologia evolutiva",
+   "È la psicologia dell'età evolutiva a includere la vecchiaia, fino alla fine della vita",
+   "Sono due nomi dello stesso campo di studio, usati da scuole psicologiche diverse"
+  ],
+  "exp": "La psicologia dell'arco di vita (Baltes, Elder) supera l'idea di 'età evolutiva' come periodo di crescita che finisce con l'adolescenza: lo sviluppo continua per tutta la vita ed è sempre inserito in un contesto storico e sociale. Crescere in tempo di pace è diverso dal crescere in tempo di guerra."
+ },
+ {
+  "tag": "Metacognizione",
+  "q": "Ann Brown studia la metacognizione non come insieme di conoscenze, ma come:",
+  "opts": [
+   "Processi di regolazione dell'attività cognitiva: pianificare, monitorare e valutare le strategie",
+   "La memoria delle strategie di studio efficaci, da riusare in compiti simili a quelli in cui sono state apprese",
+   "Le conoscenze dello studente sulle proprie caratteristiche, cioè le conoscenze 'di persona'",
+   "La consapevolezza del proprio stile di apprendimento: visivo, uditivo o cinestetico"
+  ],
+  "exp": "Brown distingue le conoscenze metacognitive (ciò che sai dei tuoi processi mentali) dai processi di controllo (ciò che fai durante il compito): capire che c'è un problema, prevedere la propria prestazione, pianificare, monitorare e guidare l'attività. È la dimensione con più ricadute didattiche. Le conoscenze 'di persona' sono una categoria di Flavell."
+ },
+ {
+  "tag": "Metacognizione",
+  "q": "Nel modello di Flavell, oltre alle conoscenze metacognitive, ci sono le 'esperienze metacognitive'. Cosa sono?",
+  "opts": [
+   "Idee, sensazioni e impressioni provate prima, durante e dopo un compito, come segnali di controllo",
+   "Esperienze scolastiche che potenziano la metacognizione, specie nel passaggio alla secondaria",
+   "Le strategie di studio apprese a scuola, grazie all'insegnamento esplicito dei docenti",
+   "Gli insuccessi ripetuti, che rendono lo studente consapevole dei propri limiti cognitivi"
+  ],
+  "exp": "Le esperienze metacognitive collegano le conoscenze sui propri processi all'attività cognitiva in corso. Es.: la sensazione che qualcosa non torni nella soluzione di un problema, la sensazione di capire, il dubbio su una strategia. Funzionano come termostati del pensiero."
+ },
+ {
+  "tag": "Sviluppo sociale",
+  "q": "In cosa l'intersoggettività secondaria (dai 9 mesi circa, Trevarthen) si distingue da quella primaria?",
+  "opts": [
+   "Alla relazione a due si aggiunge l'attenzione condivisa verso oggetti ed eventi del mondo",
+   "Il bambino alterna i turni vocali con l'adulto, come in una prima forma di conversazione",
+   "Il bambino si riconosce allo specchio, come mostra la prova della macchia sul naso",
+   "Il bambino cerca un oggetto nascosto, perché sa che esiste anche quando non lo vede"
+  ],
+  "exp": "L'intersoggettività primaria (primi mesi) è la sintonia a due con il caregiver, fatta anche di proto-conversazioni. Quella secondaria introduce la triade bambino-adulto-mondo: attenzione condivisa, indicazione, uso dell'adulto come riferimento per interpretare situazioni nuove (social referencing). Il riconoscimento allo specchio compare verso i 18 mesi."
+ },
+ {
+  "tag": "Anna Freud",
+  "q": "Anna Freud introduce il concetto di 'linea evolutiva'. Cosa descrive?",
+  "opts": [
+   "Percorsi dell'interazione tra Es e Io, come quello che porta dalla dipendenza ai rapporti adulti",
+   "La sequenza delle fasi psicosessuali di Sigmund Freud, aggiornata con la fase adolescenziale",
+   "La progressione delle capacità cognitive in un modello che unisce Piaget e Vygotskij",
+   "Le tappe dello sviluppo morale, dal realismo infantile al ragionamento postconvenzionale"
+  ],
+  "exp": "Anna Freud propone le linee evolutive come strumento diagnostico: seguono l'interazione tra Es e Io in diversi ambiti (alimentazione, controllo sfinterico, gioco e lavoro, autonomia corporea). La linea prototipo va dalla dipendenza assoluta ai rapporti oggettuali adulti, in 8 tappe: unità biologica madre-bambino, oggetto parziale, costanza dell'oggetto, ambivalenza, fase edipica, latenza, preadolescenza, adolescenza. Permette di vedere dove lo sviluppo si è bloccato o è regredito."
+ },
+ {
+  "tag": "Marcia",
+  "q": "Quale autore ha approfondito il 5° stadio di Erikson descrivendo gli stati dell'identità adolescente con due variabili, 'crisi' (esplorazione di alternative) e 'impegno' (scelta stabile)?",
+  "opts": [
+   "James Marcia",
+   "Robert Selman",
+   "Margaret Mahler",
+   "Peter Blos"
+  ],
+  "exp": "James Marcia incrocia esplorazione (crisi) e impegno (commitment) e ottiene 4 stati di identità: diffusa (né crisi né impegno), preclusa o ipotecata (impegno senza crisi: identità ereditata dai genitori), moratoria (crisi in corso, impegno non ancora preso) e raggiunta (crisi superata con un impegno personale)."
+ },
+ {
+  "tag": "Kohut",
+  "q": "Cosa intende Heinz Kohut per 'funzione di rispecchiamento' nello sviluppo del Sé?",
+  "opts": [
+   "L'ammirazione del genitore per il Sé grandioso del bambino, che fonda un narcisismo sano",
+   "Il riconoscimento di sé allo specchio, che il bambino raggiunge intorno ai 18 mesi",
+   "L'imitazione precoce dei neonati, che riproducono smorfie e movimenti della lingua",
+   "L'interiorizzazione dell'altro generalizzato, con cui si forma l'identità sociale (Mead)"
+  ],
+  "exp": "Per Kohut (psicologia del Sé) il bambino ha bisogno di un genitore che rispecchi, cioè valorizzi e ammiri, il suo Sé grandioso, per sviluppare un narcisismo sano e un'autostima stabile. La funzione complementare è l'idealizzazione di un'immagine parentale forte, che dà coesione al Sé. Le carenze in queste funzioni portano ai disturbi narcisistici."
+ },
+ {
+  "tag": "Ainsworth",
+  "q": "La Strange Situation di Ainsworth studia la relazione madre-bambino in una situazione di laboratorio. Quale principio metodologico ne è alla base?",
+  "opts": [
+   "Indurre uno stress moderato, con separazioni e riunioni, per osservare l'uso della madre come base sicura",
+   "Osservare a lungo la famiglia nel suo ambiente, con visite a casa e registrazione delle interazioni",
+   "Somministrare alle madri questionari standard, per ricostruire a posteriori la qualità della relazione col bambino",
+   "Misurare il cortisolo nella saliva del bambino, come indice oggettivo dello stress di separazione"
+  ],
+  "exp": "Ainsworth usa lo stress moderato della separazione per attivare il sistema di attaccamento: in condizioni tranquille non si vede, solo sotto stress si osserva come il bambino usa (o non usa) la madre come base sicura. Gli 8 episodi alternano presenza della madre, arrivo dell'estraneo, separazioni e riunioni."
+ },
+ {
+  "tag": "Ciclo di vita",
+  "q": "Quale studioso ha formalizzato la psicologia del ciclo di vita con i principi di multidimensionalità, multidirezionalità e plasticità?",
+  "opts": [
+   "Paul Baltes",
+   "Urie Bronfenbrenner",
+   "Glen Elder",
+   "Erik Erikson"
+  ],
+  "exp": "Paul Baltes (1987) ha dato la formalizzazione più consolidata della psicologia del ciclo di vita: lo sviluppo è multidimensionale (più ambiti a velocità diverse), multidirezionale (guadagni e perdite), plastico (le traiettorie si possono modificare entro certi limiti) e inserito nel contesto storico. Elder ha contribuito con la teoria del corso di vita."
+ },
+ {
+  "tag": "Comportamentismo",
+  "q": "Cosa descrive lo 'shaping' di Skinner?",
+  "opts": [
+   "Il modellamento di un comportamento complesso, rinforzando approssimazioni successive al traguardo",
+   "L'adattamento del bambino alle aspettative implicite dell'insegnante, noto in letteratura come effetto Pigmalione",
+   "La formazione della personalità attraverso le esperienze vissute nelle fasi orale e anale",
+   "L'effetto di un ambiente ricco di stimoli sensoriali sullo sviluppo del cervello infantile"
+  ],
+  "exp": "Lo shaping (modellamento) è una tecnica skinneriana: si rinforzano via via le approssimazioni al comportamento desiderato. Es.: per insegnare a un piccione a girare su sé stesso, si rinforza prima ogni rotazione della testa, poi del corpo, poi il giro completo. In didattica si collega all'analisi del compito e al rinforzo graduale."
+ },
+ {
+  "tag": "Intercultura",
+  "q": "I tre paradigmi dell'integrazione dei migranti (assimilazionista, dell'assimilazione segmentata di Portes e interculturale) si distinguono soprattutto per:",
+  "opts": [
+   "Il destino dell'identità d'origine: abbandonata, con esiti diversi per gruppo sociale, valorizzata",
+   "Il coinvolgimento della famiglia d'origine nell'educazione scolastica dei figli di seconda generazione",
+   "L'età in cui l'integrazione del minore straniero riesce meglio, secondo la ricerca psicologica",
+   "Il tipo di scuola, pubblica o privata, ritenuto più adatto a favorire l'integrazione degli alunni"
+  ],
+  "exp": "L'assimilazionismo (Park e Burgess, Scuola di Chicago) chiede al migrante di rinunciare alla cultura d'origine. L'assimilazione segmentata (Portes) mostra che l'integrazione segue percorsi diversi secondo il segmento sociale di arrivo: ascesa, discesa o acculturazione selettiva, che conserva legami con la cultura d'origine. Il paradigma interculturale (UNESCO, in Italia Pinto Minerva) vede le culture come risorse per un dialogo reciproco."
+ },
+ {
+  "tag": "Storia della psicologia",
+  "q": "Chi ha usato per primo la 'cupola' di osservazione fotografica per osservare i bambini senza disturbarli, sostenendo che lo sviluppo dipende soprattutto dalla maturazione biologica?",
+  "opts": [
+   "Arnold Gesell",
+   "Alfred Binet",
+   "G. Stanley Hall",
+   "William James"
+  ],
+  "exp": "Arnold Gesell è un pioniere dell'osservazione sistematica dei bambini: la cupola, schermata da un lato, permetteva di filmarli da più angolazioni senza disturbarli. La sua prospettiva maturazionista sostiene che le tappe dello sviluppo seguano un 'orologio biologico' innato, con un ruolo limitato dell'ambiente."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Epistemologia": "Fondamenti e storia",
+ "Storia della psicologia": "Fondamenti e storia",
+ "Freud": "Psicoanalisi",
+ "Jung": "Psicoanalisi",
+ "Klein": "Psicoanalisi",
+ "Spitz": "Psicoanalisi",
+ "Winnicott": "Psicoanalisi",
+ "Anna Freud": "Psicoanalisi",
+ "Mahler e Stern": "Psicoanalisi",
+ "Kohut": "Psicoanalisi",
+ "Erikson": "Erikson e identità",
+ "Marcia": "Erikson e identità",
+ "Bowlby": "Attaccamento",
+ "Ainsworth": "Attaccamento",
+ "Harlow": "Attaccamento",
+ "Piaget": "Sviluppo cognitivo e linguaggio",
+ "Vygotskij": "Sviluppo cognitivo e linguaggio",
+ "Bruner": "Sviluppo cognitivo e linguaggio",
+ "Metacognizione": "Sviluppo cognitivo e linguaggio",
+ "Sviluppo del linguaggio": "Sviluppo cognitivo e linguaggio",
+ "Comportamentismo": "Comportamentismo e Bandura",
+ "Bandura": "Comportamentismo e Bandura",
+ "Sviluppo morale": "Sviluppo morale e sociale",
+ "Selman": "Sviluppo morale e sociale",
+ "Sviluppo sociale": "Sviluppo morale e sociale",
+ "Bronfenbrenner": "Sviluppo morale e sociale",
+ "Ciclo di vita": "Fasi e ciclo di vita",
+ "Fasi dello sviluppo": "Fasi e ciclo di vita",
+ "Sviluppo atipico": "Fasi e ciclo di vita",
+ "Dinamiche di gruppo": "Gruppi e intercultura",
+ "Intercultura": "Gruppi e intercultura"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_sviluppo_v2';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

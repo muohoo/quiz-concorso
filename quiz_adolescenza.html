@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Adolescenza, psicologia sociale e relazione educativa</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Adolescenza, psicologia sociale e relazione educativa</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Adolescenza",
+  "q": "Che cosa distingue la pubertà dall'adolescenza?",
+  "opts": [
+   "La pubertà è un passaggio fisiologico universale; l'adolescenza un passaggio di status sociale che varia con la cultura",
+   "La pubertà è un passaggio di status sociale, l'adolescenza un passaggio fisiologico uguale in tutte le culture",
+   "La pubertà riguarda soltanto la sfera cognitiva del ragazzo, l'adolescenza solo le trasformazioni corporee e ormonali",
+   "Sono sinonimi: entrambe indicano il passaggio fisiologico dal corpo del bambino a quello dell'adulto"
+  ],
+  "exp": "Pubertà: passaggio dalla condizione fisiologica del bambino a quella dell'adulto, universale. Adolescenza: passaggio di status sociale, diverso da civiltà a civiltà."
+ },
+ {
+  "tag": "Adolescenza",
+  "q": "Quale studiosa, con le ricerche sui giovani di Samoa, ha mostrato che la crisi adolescenziale dipende dalla cultura?",
+  "opts": [
+   "Margaret Mead",
+   "Françoise Dolto",
+   "Anna Freud",
+   "Diana Baumrind"
+  ],
+  "exp": "In Adolescenza in Samoa Mead mostra che i giovani samoani passano all'età adulta senza conflitti particolari: la crisi non è universale."
+ },
+ {
+  "tag": "Adolescenza",
+  "q": "Quale autore descrive l'adolescenza come una fase biologica e universale di tempesta e impeto?",
+  "opts": [
+   "Stanley Hall",
+   "Margaret Mead",
+   "Urie Bronfenbrenner",
+   "Robert Havighurst"
+  ],
+  "exp": "Stanley Hall (Adolescence, 1904) parla di Sturm und Drang, una crisi universale e biologica; Mead lo contesta mostrando il peso della cultura."
+ },
+ {
+  "tag": "Adolescenza",
+  "q": "Secondo Havighurst, quale di questi è un compito di sviluppo dell'adolescenza?",
+  "opts": [
+   "Conseguire l'indipendenza emotiva dai genitori",
+   "Acquisire la conservazione della quantità e del peso",
+   "Superare il complesso edipico della fase fallica",
+   "Sviluppare la fiducia di base verso la madre"
+  ],
+  "exp": "Fra i compiti di Havighurst: relazioni mature con i coetanei, accettare il proprio corpo, indipendenza emotiva dai genitori, prepararsi a una professione, un sistema di valori."
+ },
+ {
+  "tag": "Adolescenza",
+  "q": "Che cosa sono le abilità di coping?",
+  "opts": [
+   "Le capacità di fronteggiare situazioni stressanti e di controllare le proprie emozioni",
+   "Le capacità di imitare i comportamenti di un modello adulto osservato in famiglia o a scuola",
+   "Le strategie con cui il docente ottiene il consenso del gruppo classe sulle regole",
+   "Le difese inconsce con cui l'Io trasforma le pulsioni in discussioni intellettuali"
+  ],
+  "exp": "Coping, dall'inglese to cope with, fronteggiare: insieme ad autoefficacia e autostima decide se l'adolescenza diventa una crisi."
+ },
+ {
+  "tag": "Adolescenza",
+  "q": "Con il termine hikikomori si indicano:",
+  "opts": [
+   "Giovani che si ritirano dalla vita sociale per lunghi periodi, chiusi in casa, con rapporti mediati solo da Internet",
+   "Giovani che passano molte ore con il gruppo dei pari e trascurano le relazioni con i genitori e con gli insegnanti",
+   "Adolescenti che usano i social network per molestare in modo ripetuto un compagno con insulti, foto e video",
+   "Giovani adulti che restano a lungo nella famiglia d'origine per la precarietà del lavoro e il costo delle case"
+  ],
+  "exp": "Hikikomori, in giapponese stare in disparte: una forma di autoreclusione giovanile. La permanenza in famiglia è invece l'adolescenza lunga."
+ },
+ {
+  "tag": "Adolescenza",
+  "q": "Che cosa si intende con analfabetismo affettivo?",
+  "opts": [
+   "Non conoscere le proprie emozioni e ciò che le provoca, né il sentire degli altri",
+   "Non saper leggere e scrivere i testi letterari che parlano di emozioni e di sentimenti",
+   "Rifiutare per principio ogni legame affettivo con gli adulti di riferimento",
+   "Provare emozioni troppo intense e spesso esasperate durante l'adolescenza"
+  ],
+  "exp": "È la non conoscenza delle proprie emozioni e delle loro cause, e la non consapevolezza del sentire altrui: un tema della riflessione pedagogica attuale."
+ },
+ {
+  "tag": "Adolescenza",
+  "q": "Il fenomeno per cui oggi i giovani cercano spazi di autonomia dentro la famiglia d'origine, rinviando l'uscita di casa, è detto:",
+  "opts": [
+   "Adolescenza lunga",
+   "Moratoria psicosociale",
+   "Secondo processo di individuazione",
+   "Crisi di mezza età"
+  ],
+  "exp": "Adolescenza lunga (o sindrome del ritardo): precarietà del lavoro e costo della casa fanno della famiglia una risorsa e un ammortizzatore sociale."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Secondo Sigmund Freud, quale fase dello sviluppo psicosessuale caratterizza l'adolescenza?",
+  "opts": [
+   "Fase genitale",
+   "Fase di latenza",
+   "Fase fallica",
+   "Fase anale"
+  ],
+  "exp": "Con la pubertà le zone erogene si sottomettono al primato della zona genitale e la libido si rivolge a oggetti esterni alla famiglia."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Per Freud, perché il distacco dai genitori è un compito dell'adolescenza?",
+  "opts": [
+   "Perché la nuova meta sessuale non può rivolgersi agli oggetti d'amore infantili, e la libido va reinvestita fuori dalla famiglia",
+   "Perché il ragazzo raggiunge il pensiero ipotetico-deduttivo e critica con forza le incoerenze fra ciò che i genitori dicono e fanno",
+   "Perché la società concede ai giovani un periodo di sperimentazione di ruoli e valori lontano dagli ideali dei genitori",
+   "Perché il gruppo dei pari soddisfa il bisogno di affiliazione meglio della famiglia e offre sostegno e approvazione"
+  ],
+  "exp": "Le relazioni con gli oggetti d'amore primari diventerebbero incestuose: il disinvestimento è un vero lutto, per i figli e per i genitori."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Quali sono, per Anna Freud, i due meccanismi di difesa tipici dell'adolescenza?",
+  "opts": [
+   "Ascetismo e intellettualizzazione",
+   "Rimozione e proiezione",
+   "Sublimazione e regressione",
+   "Negazione e formazione reattiva"
+  ],
+  "exp": "L'ascetismo diffida di tutti i desideri istintivi; l'intellettualizzazione sposta gli affetti sulle discussioni intellettuali per controllarli."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Un adolescente discute per ore di filosofia e politica restando freddo e distaccato davanti alle proprie emozioni. Secondo Anna Freud si tratta di:",
+  "opts": [
+   "Intellettualizzazione",
+   "Ascetismo",
+   "Identificazione con l'aggressore",
+   "Formazione reattiva"
+  ],
+  "exp": "L'intellettualizzazione teorizza ogni esperienza emotiva per dominarla sul piano psichico; si vede in atteggiamenti freddi e non coinvolti."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Secondo Anna Freud, all'inizio della pubertà la personalità è caratterizzata da:",
+  "opts": [
+   "Un Es relativamente forte opposto a un Io relativamente debole",
+   "Un Super-Io rigido che ha ormai vinto ogni spinta pulsionale",
+   "Un Io forte che integra senza conflitto le nuove pulsioni",
+   "Un Es indebolito dalla lunga fase di latenza precedente"
+  ],
+  "exp": "La pubertà risveglia la sessualità assopita nella latenza; Io e Super-Io si oppongono alla spinta libidica e nascono nuove difese."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Per Winnicott, che cosa serve perché la crescita emozionale dell'adolescente sia normale?",
+  "opts": [
+   "Un ambiente abbastanza buono",
+   "Un ambiente privo di frustrazioni",
+   "Un gruppo dei pari stabile",
+   "Un'educazione severa e coerente"
+  ],
+  "exp": "Nulla cresce senza un ambiente abbastanza buono: in adolescenza vengono al pettine i successi e gli insuccessi delle cure della prima infanzia."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Secondo Winnicott, da che cosa nasce la tendenza antisociale?",
+  "opts": [
+   "Da una deprivazione: le cose sono andate bene all'inizio e poi sono peggiorate, e l'atto antisociale cerca di tornare a prima",
+   "Soltanto da cause sociali come la povertà del quartiere o la disgregazione della famiglia in cui il ragazzo è cresciuto",
+   "Da una fissazione alla fase orale dovuta a un allattamento troppo breve e a una madre poco presente nei primi mesi",
+   "Dall'imitazione di modelli aggressivi visti in televisione e rinforzati poi dall'approvazione del gruppo dei pari a scuola"
+  ],
+  "exp": "Winnicott non la riduce alle cause sociali: l'origine è l'incapacità dell'ambiente di adattarsi al bambino quando la sua dipendenza non era più assoluta."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Peter Blos chiama la prima sfida dell'adolescenza:",
+  "opts": [
+   "Secondo processo di individuazione",
+   "Crisi di identità",
+   "Moratoria psicosociale",
+   "Ritorno alla latenza"
+  ],
+  "exp": "Dopo la separazione dalla madre dell'infanzia, l'adolescente si distacca dal genitore interiorizzato e stabilisce attaccamenti fuori dalla famiglia."
+ },
+ {
+  "tag": "Psicoanalisi dell'adolescenza",
+  "q": "Dalla fine degli anni Settanta le ricerche psicosociali sulla famiglia dell'adolescente hanno mostrato che:",
+  "opts": [
+   "I rapporti con i genitori sono meno conflittuali del previsto e si ridefiniscono con una negoziazione cooperativa",
+   "Il distacco dai genitori è sempre drammatico e si compie solo con una rottura aperta delle relazioni familiari",
+   "La famiglia perde ogni importanza affettiva a favore del gruppo dei pari già all'inizio della preadolescenza, verso i dieci anni",
+   "I genitori restano immobili mentre soltanto i figli attraversano transizioni evolutive e cambiamenti di ruolo"
+  ],
+  "exp": "Molti adolescenti ammirano i genitori; anche i genitori cambiano (crisi di mezza età) e spesso tre generazioni sono in transizione insieme."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Secondo la teoria di Erikson, quale conflitto caratterizza lo stadio dell'adolescenza?",
+  "opts": [
+   "Identità / confusione di identità",
+   "Intimità / isolamento",
+   "Industriosità / inferiorità",
+   "Iniziativa / senso di colpa"
+  ],
+  "exp": "In adolescenza l'individuo ridefinisce le conquiste precedenti; se non ci riesce matura un'identità frammentata."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Secondo la teoria psicosociale di Erikson la personalità si sviluppa:",
+  "opts": [
+   "Durante tutto l'arco della vita",
+   "Fino alla fine dell'adolescenza",
+   "Nei primi sei anni di vita",
+   "Fino alla fine della latenza"
+  ],
+  "exp": "Erikson descrive otto stadi, dalla nascita alla vecchiaia; ognuno è una crisi bipolare fra individuo e ambiente."
+ },
+ {
+  "tag": "Erikson",
+  "q": "In che cosa la concezione dell'Io di Erikson si distingue da quella di Freud?",
+  "opts": [
+   "Per Erikson l'Io integra e organizza la personalità; per Freud la difende e la inibisce",
+   "Per Erikson l'Io è sede delle pulsioni; per Freud è la coscienza morale del soggetto",
+   "Per Erikson l'Io nasce solo in adolescenza; per Freud è già formato alla nascita",
+   "Per Erikson l'Io dipende solo dalla biologia; per Freud dipende dalla cultura"
+  ],
+  "exp": "Erikson è neofreudiano: accetta la base di Freud, ma sposta l'accento dalle pulsioni alla ricerca dell'identità e al contesto culturale."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Lo stadio che Erikson colloca nell'età scolare, fra i 6 e i 12 anni, è:",
+  "opts": [
+   "Industriosità / inferiorità",
+   "Identità / confusione",
+   "Fiducia / sfiducia",
+   "Generatività / stagnazione"
+  ],
+  "exp": "Gli stadi: fiducia, autonomia, iniziativa, industriosità (età scolare), identità (adolescenza), intimità, generatività, integrità."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Che cosa intende Erikson con moratoria psicosociale?",
+  "opts": [
+   "Il tempo che la società concede ai giovani per sperimentare ruoli, valori e impegni prima delle scelte adulte",
+   "Il blocco dello sviluppo che si produce quando l'adolescente non riesce a superare la crisi tipica della propria età",
+   "La sospensione dell'obbligo scolastico concessa ai ragazzi che devono entrare presto nel mondo del lavoro",
+   "Il periodo di latenza in cui le pulsioni sessuali si assopiscono fra l'infanzia e l'inizio della pubertà"
+  ],
+  "exp": "Durante la moratoria i giovani possono espandere l'identità oltre gli ideali dei genitori, verso un'identità più autocostruita."
+ },
+ {
+  "tag": "Erikson",
+  "q": "Quale di questi metodi di ricerca usava Erikson?",
+  "opts": [
+   "Le psicostorie",
+   "I dilemmi morali",
+   "Le prove di conservazione",
+   "La Strange Situation"
+  ],
+  "exp": "Erikson usava osservazioni dirette di bambini, confronti fra culture e psicostorie (biografie di personaggi come Lutero e Gandhi)."
+ },
+ {
+  "tag": "Marcia",
+  "q": "Da quali due dimensioni nascono gli stati dell'identità di James Marcia?",
+  "opts": [
+   "Esplorazione delle alternative e impegno nella scelta",
+   "Calore affettivo e controllo esercitato dai genitori",
+   "Assimilazione degli schemi e accomodamento all'ambiente",
+   "Rinforzo positivo e punizione delle risposte sbagliate"
+  ],
+  "exp": "Gli stati di Marcia incrociano l'esplorazione (crisi) e l'impegno: diffusione, preclusione, moratoria, acquisizione."
+ },
+ {
+  "tag": "Marcia",
+  "q": "Un ragazzo ha scelto la facoltà indicata dai genitori senza mai considerare altre strade. Secondo Marcia il suo stato è:",
+  "opts": [
+   "Preclusione (esclusione)",
+   "Moratoria",
+   "Diffusione",
+   "Acquisizione"
+  ],
+  "exp": "Nella preclusione c'è un impegno preso senza esplorare, di solito sulle scelte dei genitori."
+ },
+ {
+  "tag": "Marcia",
+  "q": "Nello stato di moratoria descritto da Marcia l'adolescente:",
+  "opts": [
+   "Esplora attivamente le alternative ma non ha ancora preso un impegno definitivo",
+   "Ha preso un impegno stabile senza aver mai considerato altre possibilità",
+   "Non esplora alternative e non prende alcun impegno nelle aree della vita",
+   "Ha esplorato molte alternative diverse e ha già preso un impegno definitivo e stabile"
+  ],
+  "exp": "Moratoria: esperienze molte e ancora in atto, impegno non ancora definitivo. La crisi è in corso."
+ },
+ {
+  "tag": "Marcia",
+  "q": "Per Marcia, perché la maturazione adolescenziale sia corretta, l'identità deve essere:",
+  "opts": [
+   "Acquisita dal soggetto",
+   "Ascritta dalla famiglia",
+   "Definitiva fin dall'inizio",
+   "Imposta dal gruppo dei pari"
+  ],
+  "exp": "L'identità costruita dal soggetto non è definitiva: può essere riformulata nella crescita, ma è sua e non ascritta dagli altri."
+ },
+ {
+  "tag": "Identità e sé",
+  "q": "Con l'espressione looking-glass self (sé rispecchiato) Cooley indica che:",
+  "opts": [
+   "Ci vediamo come pensiamo che gli altri ci vedano",
+   "L'identità è innata e si rivela con la crescita",
+   "Il sé ideale e il sé reale coincidono fin dall'infanzia",
+   "Lo specchio è lo strumento della diagnosi"
+  ],
+  "exp": "Per gli interazionisti il sé è una costruzione sociale; in adolescenza l'immagine di sé dipende ancora di più dalle conferme degli altri."
+ },
+ {
+  "tag": "Identità e sé",
+  "q": "Un docente assegna sistematicamente voti migliori agli studenti molto ordinati nel gestire le proprie cose. Si tratta di:",
+  "opts": [
+   "Effetto alone",
+   "Effetto Pigmalione",
+   "Errore di contrasto",
+   "Errore di tendenza centrale"
+  ],
+  "exp": "Effetto alone: una caratteristica positiva (l'ordine) influenza il giudizio su un'altra (il profitto). Con l'etichettamento produce autovalutazioni corrispondenti."
+ },
+ {
+  "tag": "Identità e sé",
+  "q": "Che cosa si intende per processo di etichettamento?",
+  "opts": [
+   "Applicare con sistematicità a un ragazzo un'etichetta che diventa uno stigma con cui finisce per identificarsi",
+   "Classificare gli studenti in fasce di livello sulla base dei risultati ottenuti nelle prove standardizzate nazionali",
+   "Dare un nome condiviso alle emozioni per aiutare l'adolescente a riconoscerle e a gestirle meglio in classe",
+   "Attribuire a ciascun alunno un ruolo fisso nel gruppo cooperativo per tutta la durata dell'anno scolastico"
+  ],
+  "exp": "Etichette come pigro o svogliato diventano uno stigma: il ragazzo assume un'identità che non ha costruito, ma che gli è imposta dall'esterno."
+ },
+ {
+  "tag": "Piaget",
+  "q": "Secondo la teoria di Piaget, uno studente di 17 anni si trova nello stadio:",
+  "opts": [
+   "Operatorio formale",
+   "Operatorio concreto",
+   "Preoperatorio",
+   "Sensomotorio"
+  ],
+  "exp": "Lo stadio operatorio formale inizia verso gli 11-12 anni e accompagna tutta l'adolescenza: anche un ragazzo di 13 anni ci si trova."
+ },
+ {
+  "tag": "Piaget",
+  "q": "Nello stadio operatorio formale il pensiero dell'adolescente:",
+  "opts": [
+   "Formula ipotesi e ne trae deduzioni anche su dati non presenti",
+   "Opera solo su oggetti concreti e presenti nella situazione",
+   "Non distingue ancora il proprio punto di vista da quello altrui",
+   "Coordina schemi senso-motori e azioni sugli oggetti"
+  ],
+  "exp": "Il pensiero formale è ipotetico-deduttivo, combinatorio e proposizionale; opera su un piano astratto e possibilistico."
+ },
+ {
+  "tag": "Piaget",
+  "q": "Quale conseguenza del pensiero formale spiega la forte indecisione di molti adolescenti?",
+  "opts": [
+   "Analizzano in dettaglio tutte le opzioni senza capire quale sia la più praticabile",
+   "Non riescono a considerare più di una variabile alla volta nel risolvere un problema",
+   "Restano legati al dato concreto e non immaginano le conseguenze delle proprie scelte",
+   "Dipendono ancora dal giudizio dell'adulto e non sanno formulare ipotesi proprie"
+  ],
+  "exp": "La capacità di pensare il possibile moltiplica le alternative; lo stesso pensiero rende più attenti alle incoerenze degli adulti e più critici."
+ },
+ {
+  "tag": "Piaget",
+  "q": "Quale autore sostiene che a partire dalla preadolescenza avvenga il passaggio dalla morale eteronoma alla morale autonoma?",
+  "opts": [
+   "Jean Piaget",
+   "Lawrence Kohlberg",
+   "Erik Erikson",
+   "Albert Bandura"
+  ],
+  "exp": "Per Piaget la morale passa dalle regole imposte dagli adulti (eteronomia) alle regole come accordi fra pari (autonomia)."
+ },
+ {
+  "tag": "Kohlberg",
+  "q": "Secondo Kohlberg, il livello di sviluppo morale caratteristico dell'adolescenza è:",
+  "opts": [
+   "Il livello convenzionale",
+   "Il livello preconvenzionale",
+   "Il livello post-convenzionale",
+   "Il livello eteronomo"
+  ],
+  "exp": "Livello convenzionale: stadio 3 (bravo ragazzo) e stadio 4 (legge e ordine). Eteronomia è un termine di Piaget."
+ },
+ {
+  "tag": "Kohlberg",
+  "q": "Nel terzo stadio di Kohlberg, detto del bravo ragazzo, il ragazzo:",
+  "opts": [
+   "Agisce per rispondere alle attese di chi gli è vicino, come familiari e amici",
+   "Agisce per evitare la punizione e obbedire a chi ha più potere di lui",
+   "Agisce secondo principi etici universali, anche contro le leggi vigenti nel suo paese",
+   "Agisce per rispettare le leggi che garantiscono l'ordine della società"
+  ],
+  "exp": "Stadio 3: approvazione e buone relazioni. Stadio 1: obbedienza e punizione. Stadio 4: legge e ordine. Stadio 6: principi universali."
+ },
+ {
+  "tag": "Kohlberg",
+  "q": "Nel livello post-convenzionale di Kohlberg l'adolescente o l'adulto comprende che le norme:",
+  "opts": [
+   "Sono create dall'uomo e quindi possono essere modificate",
+   "Vanno rispettate solo per evitare una punizione dell'adulto",
+   "Valgono soltanto perché le impone l'adulto",
+   "Servono a ottenere un vantaggio personale immediato"
+  ],
+  "exp": "Il livello post-convenzionale (contratto sociale, principi universali) guarda alle norme come accordi modificabili."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Secondo Albert Bandura, il disimpegno morale consente all'individuo di:",
+  "opts": [
+   "Eludere i propri criteri morali, alleggerendo la responsabilità per comportamenti dannosi",
+   "Rafforzare i propri criteri morali osservando un modello che viene premiato dagli altri",
+   "Passare dalla morale eteronoma alla morale autonoma grazie alla cooperazione fra pari",
+   "Ridurre la dissonanza fra due credenze cambiando una delle due per ritrovare la coerenza interna"
+  ],
+  "exp": "Il disimpegno morale disattiva il controllo interno: persone con un ragionamento morale elevato possono comportarsi in modo lesivo senza sentirsi colpevoli."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Secondo Bandura, il confronto vantaggioso (altri fanno di peggio) è:",
+  "opts": [
+   "Un meccanismo di disimpegno morale",
+   "Una fonte dell'autoefficacia",
+   "Una fase del modeling",
+   "Un tipo di rinforzo vicario"
+  ],
+  "exp": "Fra gli otto meccanismi: giustificazione morale, etichettamento eufemistico, confronto vantaggioso, dislocazione e diffusione della responsabilità, distorsione delle conseguenze, deumanizzazione, attribuzione di colpa."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Secondo Bandura, i meccanismi chiave dell'apprendimento sociale sono:",
+  "opts": [
+   "L'osservazione e l'imitazione di un modello",
+   "Il rinforzo diretto di ogni risposta corretta",
+   "L'assimilazione e l'accomodamento degli schemi",
+   "L'insight improvviso che ristruttura il campo"
+  ],
+  "exp": "Apprendimento per osservazione (modeling): attenzione, ritenzione, riproduzione, motivazione."
+ },
+ {
+  "tag": "Stili genitoriali",
+  "q": "Quale stile genitoriale favorisce lo sviluppo di autonomia e indipendenza durante l'adolescenza?",
+  "opts": [
+   "Autorevole",
+   "Autoritario",
+   "Permissivo",
+   "Trascurante"
+  ],
+  "exp": "Lo stile autorevole unisce regole chiare, calore affettivo, dialogo e aspettative alte ma adeguate all'età."
+ },
+ {
+  "tag": "Stili genitoriali",
+  "q": "Nello schema di Baumrind, lo stile autoritario si caratterizza per:",
+  "opts": [
+   "Severità alta, calore basso, comunicazione poco chiara, aspettative alte",
+   "Severità bassa, calore alto, comunicazione chiara, aspettative basse",
+   "Severità alta, calore alto, comunicazione chiara, aspettative alte",
+   "Severità bassa, calore basso, comunicazione poco chiara, aspettative basse"
+  ],
+  "exp": "Autoritario: regole senza calore né dialogo. Le altre opzioni descrivono permissivo, autorevole e trascurante."
+ },
+ {
+  "tag": "Stili genitoriali",
+  "q": "Lo stile genitoriale trascurante (o negligente), che completa la classificazione di Baumrind, si deve a:",
+  "opts": [
+   "Maccoby e Martin",
+   "Lewin, Lippitt e White",
+   "Wood, Bruner e Ross",
+   "French e Raven"
+  ],
+  "exp": "Baumrind descrive tre stili (autoritario, autorevole, permissivo); Maccoby e Martin (1983) aggiungono il trascurante incrociando controllo e calore."
+ },
+ {
+  "tag": "Stili genitoriali",
+  "q": "Secondo Gerald Patterson, l'interazione genitore-figlio:",
+  "opts": [
+   "È una variabile importante nell'insorgenza del comportamento antisociale",
+   "Non ha effetti misurabili sul comportamento del figlio in adolescenza",
+   "Conta solo nei primi tre anni di vita, poi decide il gruppo dei pari",
+   "Influenza il rendimento scolastico ma non il comportamento sociale"
+  ],
+  "exp": "Patterson studia i cicli coercitivi in famiglia: le interazioni genitore-figlio alimentano o riducono i comportamenti antisociali."
+ },
+ {
+  "tag": "Stili genitoriali",
+  "q": "Fra i tre stili di Copes, il genitore che agevola la crescita e l'autonomia dei figli con ascolto e comprensione è il genitore:",
+  "opts": [
+   "Relazionato",
+   "Autocentrato",
+   "Evasivo",
+   "Permissivo"
+  ],
+  "exp": "Copes: genitore relazionato, autocentrato (convinto di sapere il bene del figlio), evasivo (psicologicamente assente)."
+ },
+ {
+  "tag": "Stili educativi",
+  "q": "I tre stili educativi individuati da Lewin, Lippitt e White (1939) sono:",
+  "opts": [
+   "Democratico, autoritario, laissez-faire",
+   "Autorevole, permissivo, trascurante",
+   "Relazionato, autocentrato, evasivo",
+   "Legislativo, esecutivo, giudiziario"
+  ],
+  "exp": "Negli esperimenti di Lewin i gruppi a gestione democratica risultano più funzionali di quelli autoritari."
+ },
+ {
+  "tag": "Stili educativi",
+  "q": "Quale stile educativo degli insegnanti è tipicamente associato a studenti con maggiore competenza sociale, autonomia e autostima?",
+  "opts": [
+   "Lo stile autorevole",
+   "Lo stile autoritario",
+   "Lo stile permissivo",
+   "Lo stile direttivo"
+  ],
+  "exp": "Come per i genitori, regole chiare unite a calore e dialogo favoriscono competenza sociale, autonomia e autostima."
+ },
+ {
+  "tag": "Stili educativi",
+  "q": "Secondo Lewin, Lippitt e White, l'insegnante che rinuncia a porre regole e si limita a rispondere alle richieste degli alunni adotta uno stile:",
+  "opts": [
+   "Laissez-faire",
+   "Democratico",
+   "Autoritario",
+   "Autorevole"
+  ],
+  "exp": "Il laissez-faire è segnato dalla mancanza di autorevolezza: niente regole né vincoli forti, risposte caso per caso."
+ },
+ {
+  "tag": "Stili educativi",
+  "q": "L'autorevolezza di un insegnante si realizza quando:",
+  "opts": [
+   "È riconosciuta dagli allievi per competenza, equità, comunicazione efficace ed equilibrio",
+   "Deriva soltanto dal ruolo istituzionale e dal potere di assegnare voti e note disciplinari",
+   "Si fonda sulla vicinanza amicale con gli allievi e sulla rinuncia a ogni regola",
+   "Nasce dalla capacità di non ammettere mai i propri errori davanti alla classe"
+  ],
+  "exp": "L'autorevolezza esiste solo se riconosciuta: comportamenti adeguati, competenza, equità, saper ammettere gli errori e gestire i conflitti."
+ },
+ {
+  "tag": "Gruppo",
+  "q": "Secondo Kurt Lewin, un gruppo sociale può essere definito come:",
+  "opts": [
+   "Un insieme di persone che interagiscono, con obiettivi comuni e in interdipendenza",
+   "Una somma di individui simili per età, interessi e provenienza sociale e culturale",
+   "Un insieme di persone presenti nello stesso luogo nello stesso momento per caso",
+   "Una massa irrazionale guidata dalla suggestione di un capo carismatico e unico"
+  ],
+  "exp": "Per Lewin il gruppo è una totalità dinamica, una Gestalt: la sua essenza è l'interdipendenza dei membri, non la loro somiglianza."
+ },
+ {
+  "tag": "Gruppo",
+  "q": "Il conformismo nel contesto scolastico può manifestarsi con:",
+  "opts": [
+   "Un adattamento dei propri comportamenti e opinioni a quelli del gruppo, per bisogno di accettazione",
+   "La scelta dello studente di sostenere un'opinione diversa da quella della maggioranza del gruppo",
+   "Il rispetto delle regole della classe dopo averle discusse e concordate insieme con l'insegnante di classe",
+   "La tendenza a confrontare i propri voti con quelli dei compagni per valutare i progressi"
+  ],
+  "exp": "L'esperimento classico è di Asch: circa un terzo delle risposte si piega a una maggioranza che sbaglia."
+ },
+ {
+  "tag": "Gruppo",
+  "q": "Quale differenza c'è fra gruppo formale e gruppo informale?",
+  "opts": [
+   "Il formale nasce in un'istituzione che ne fissa gli obiettivi; l'informale è spontaneo e conta sui legami",
+   "Il formale è composto da adulti e l'informale da adolescenti; i due gruppi non possono mai sovrapporsi",
+   "Il formale ha un leader autoritario e l'informale un leader democratico scelto dai membri a maggioranza",
+   "Il formale si riunisce di persona e l'informale solo sui social network; entrambi hanno obiettivi assegnati"
+  ],
+  "exp": "Formale: squadra sportiva, associazione, la classe. Informale: il gruppo di amici."
+ },
+ {
+  "tag": "Gruppo",
+  "q": "Secondo Tajfel, l'identità sociale è:",
+  "opts": [
+   "La parte dell'identità legata all'appartenenza a un gruppo e al suo significato emotivo e valutativo",
+   "L'immagine che la società costruisce di un individuo in base alla sua professione e al suo reddito annuo",
+   "L'insieme dei tratti di personalità stabili che distinguono un individuo dagli altri membri",
+   "Il ruolo formale che un individuo ricopre in un'istituzione, come quello di studente o docente"
+  ],
+  "exp": "L'identità sociale si attiva quando l'appartenenza diventa saliente; con il paradigma dei gruppi minimi Tajfel mostra il favoritismo verso l'ingroup."
+ },
+ {
+  "tag": "Gruppo",
+  "q": "Che cosa ha dimostrato l'esperimento della prigione di Stanford di Zimbardo?",
+  "opts": [
+   "Che la depersonalizzazione nel gruppo può portare persone sane a comportamenti molto aggressivi",
+   "Che i gruppi a gestione democratica sono più produttivi di quelli guidati in modo autoritario",
+   "Che un terzo dei soggetti si adegua a una risposta sbagliata se è data dalla maggioranza",
+   "Che basta dividere le persone in gruppi casuali per produrre favoritismo verso il proprio"
+  ],
+  "exp": "Studenti sani divisi in guardie e detenuti, con divise e senza nomi: l'aggressività fu tale che lo studio venne interrotto."
+ },
+ {
+  "tag": "Gruppo",
+  "q": "La diffusione di responsabilità indica che:",
+  "opts": [
+   "In gruppo ci si sente meno responsabili di intervenire, perché può farlo qualcun altro",
+   "In gruppo ogni membro si sente più responsabile dei risultati comuni del lavoro",
+   "Il leader distribuisce compiti e responsabilità precise a ciascun membro del gruppo di lavoro",
+   "Il gruppo tende a eliminare il dissenso interno e a prendere decisioni peggiori"
+  ],
+  "exp": "Sulla diffusione di responsabilità si regge anche il bullismo: i gregari partecipano o non si oppongono. L'ultima opzione descrive il group thinking."
+ },
+ {
+  "tag": "Gruppo",
+  "q": "Tra le strategie seguenti, quale è la più idonea per promuovere un clima positivo in una classe con tensioni e rapporti difficili?",
+  "opts": [
+   "Circle time",
+   "Lezione frontale",
+   "Prova strutturata",
+   "Studio individuale"
+  ],
+  "exp": "Il circle time riunisce la classe in cerchio per comunicare emozioni e vissuti: lavora sulla relazione e sul clima."
+ },
+ {
+  "tag": "Bullismo",
+  "q": "Il cyberbullismo si distingue dal bullismo tradizionale perché:",
+  "opts": [
+   "Avviene attraverso strumenti digitali e non ha limiti spazio-temporali",
+   "Coinvolge soltanto ragazzi maggiorenni e si svolge fuori dalla scuola",
+   "Non produce effetti sull'autostima della vittima, essendo solo virtuale",
+   "Richiede sempre la presenza fisica di gregari accanto al bullo"
+  ],
+  "exp": "Il bullismo tradizionale avviene in luoghi e momenti precisi; il cyberbullismo raggiunge la vittima ogni volta che si collega, spesso con un bullo anonimo."
+ },
+ {
+  "tag": "Bullismo",
+  "q": "Quale caratteristica definisce il bullismo?",
+  "opts": [
+   "Comportamenti verbali, fisici o psicologici ripetuti nel tempo verso chi è più debole",
+   "Un singolo litigio violento fra due compagni di pari forza durante la ricreazione in cortile",
+   "Uno scherzo occasionale fatto da un gruppo di amici a un compagno che ne ride",
+   "Una critica dura ma motivata rivolta da un insegnante a uno studente in classe"
+  ],
+  "exp": "Ripetizione nel tempo e squilibrio di forza: senza questi due elementi si parla di conflitto o litigio, non di bullismo."
+ },
+ {
+  "tag": "Bullismo",
+  "q": "Secondo le Linee di orientamento 2021 per il contrasto al bullismo e al cyberbullismo, la piattaforma ELISA serve a:",
+  "opts": [
+   "Formare i docenti e monitorare i fenomeni di bullismo e cyberbullismo",
+   "Segnalare in forma anonima alla polizia postale i contenuti offensivi",
+   "Archiviare i provvedimenti disciplinari presi dai consigli di classe",
+   "Raccogliere le iscrizioni delle famiglie ai corsi di educazione digitale"
+  ],
+  "exp": "ELISA (E-learning degli insegnanti sulle strategie antibullismo) offre formazione ai docenti e strumenti di monitoraggio alle scuole."
+ },
+ {
+  "tag": "Bullismo",
+  "q": "Secondo le Linee di orientamento 2021, i team antibullismo e per l'emergenza:",
+  "opts": [
+   "Affiancano il dirigente nella definizione degli interventi e intervengono nei casi acuti",
+   "Sostituiscono il consiglio di classe nelle decisioni sulle sanzioni disciplinari",
+   "Sono formati soltanto da genitori eletti negli organi collegiali della scuola",
+   "Si occupano solo della vigilanza durante gli intervalli e le uscite didattiche"
+  ],
+  "exp": "I team coadiuvano il dirigente scolastico nella prevenzione e intervengono nelle situazioni di emergenza."
+ },
+ {
+  "tag": "Bullismo",
+  "q": "La legge n. 71/2017 riguarda:",
+  "opts": [
+   "La prevenzione e il contrasto del cyberbullismo",
+   "Il diritto allo studio degli alunni con DSA",
+   "L'autonomia delle istituzioni scolastiche",
+   "L'inclusione degli alunni con disabilità"
+  ],
+  "exp": "La L. 71/2017 tutela i minori; prevede un docente referente in ogni scuola e la richiesta di oscuramento dei contenuti."
+ },
+ {
+  "tag": "Bullismo",
+  "q": "Nella comunicazione online, che cosa caratterizza l'hate speech?",
+  "opts": [
+   "Un linguaggio offensivo che mira a colpire un gruppo o un individuo",
+   "La diffusione di notizie false a scopo commerciale o politico",
+   "L'uso di un'identità falsa per entrare in un gruppo chiuso",
+   "La pubblicazione di foto di altre persone senza il loro consenso"
+  ],
+  "exp": "Hate speech: discorso d'odio verso persone o gruppi per ciò che sono. Gli haters seminano insulti e incitano all'odio e alla violenza."
+ },
+ {
+  "tag": "Rogers",
+  "q": "Uno dei fondatori della psicologia umanistica, promotore di un approccio non direttivo e centrato sulla persona, è:",
+  "opts": [
+   "Carl Ransom Rogers",
+   "Burrhus Skinner",
+   "Thomas Gordon",
+   "Jean Piaget"
+  ],
+  "exp": "Rogers porta a scuola la terapia centrata sul cliente: il docente è un facilitatore. Gordon è un suo allievo."
+ },
+ {
+  "tag": "Rogers",
+  "q": "Quali sono, per Rogers, le tre condizioni di una buona relazione educativa?",
+  "opts": [
+   "Autenticità, empatia, accettazione incondizionata",
+   "Regole chiare, premi e punizioni coerenti",
+   "Ascolto, consiglio e giudizio dell'adulto",
+   "Competenza disciplinare, potere e distanza"
+  ],
+  "exp": "Una relazione fondata su autenticità (congruenza), empatia e accettazione incondizionata facilita sapere, saper fare e saper essere."
+ },
+ {
+  "tag": "Rogers",
+  "q": "Che cosa intende Rogers con tendenza attualizzante?",
+  "opts": [
+   "Una tendenza innata a muoversi verso la crescita, la maturità e il cambiamento positivo di sé",
+   "La spinta dell'insegnante ad aggiornare i contenuti del programma con le novità della ricerca",
+   "Il bisogno dell'adolescente di adeguarsi alle mode e ai gusti attuali del gruppo dei pari",
+   "La tendenza della mente a ristrutturare la percezione in modo improvviso davanti a un problema"
+  ],
+  "exp": "È l'assunto di base dell'approccio rogersiano: per questo il docente deve creare un clima di accettazione e assenza di tensioni."
+ },
+ {
+  "tag": "Rogers",
+  "q": "L'empatia può essere definita come:",
+  "opts": [
+   "La capacità di comprendere e condividere i pensieri e i sentimenti altrui",
+   "La capacità di convincere gli altri a condividere le proprie opinioni",
+   "La tendenza a provare le stesse emozioni del gruppo senza distinguerle",
+   "La capacità di controllare le proprie emozioni quando si è davanti agli altri"
+  ],
+  "exp": "Per Rogers è mettersi nei panni dell'altro come se fosse lui, senza perdere la propria posizione."
+ },
+ {
+  "tag": "Rogers",
+  "q": "Secondo Rogers, l'apprendimento è significativo quando:",
+  "opts": [
+   "Il contenuto è vissuto dallo studente come rilevante per i suoi bisogni e lui è parte attiva",
+   "Il contenuto è ripetuto più volte in classe e a casa fino alla memorizzazione completa e corretta",
+   "Il contenuto è valutato con prove oggettive frequenti e premiato con buoni voti",
+   "Il contenuto è trasmesso in modo ordinato dall'insegnante a una classe attenta"
+  ],
+  "exp": "Rogers critica la scuola che non educa per la vita: si impara ciò che conta per il proprio progetto di vita."
+ },
+ {
+  "tag": "Rogers",
+  "q": "Quale ruolo assume il docente durante lo svolgimento di compiti di realtà?",
+  "opts": [
+   "Guida gli studenti come facilitatore, incoraggiando autonomia e responsabilità",
+   "Spiega in anticipo ogni passaggio e corregge subito ogni errore degli studenti",
+   "Resta fuori dal lavoro del gruppo e valuta soltanto il prodotto finale consegnato",
+   "Assegna i ruoli e decide da solo le soluzioni che il gruppo deve adottare"
+  ],
+  "exp": "Il docente facilitatore (Rogers, Gordon) offre consulenza, affiancamento e incoraggiamento, lasciando libertà di muoversi fra le attività."
+ },
+ {
+  "tag": "Gordon",
+  "q": "Le due competenze fondamentali del facilitatore nel modello di Gordon sono:",
+  "opts": [
+   "Ascolto attivo e messaggio-io",
+   "Rinforzo e punizione",
+   "Lezione e interrogazione",
+   "Consiglio e predica"
+  ],
+  "exp": "Gordon, allievo di Rogers: l'ascolto attivo riformula per capire il bisogno dell'altro; il messaggio-io dice come mi sento senza accusare."
+ },
+ {
+  "tag": "Gordon",
+  "q": "Quale di queste frasi è un messaggio-io nel senso di Gordon?",
+  "opts": [
+   "Mi sento ignorato quando parli mentre spiego",
+   "Sei il solito maleducato, non ascolti mai niente",
+   "Se continui a parlare ti metto una nota sul registro",
+   "Dovresti vergognarti di come ti comporti in classe"
+  ],
+  "exp": "Il messaggio-io comunica il proprio stato d'animo e il problema creato dal comportamento; il messaggio-tu accusa e provoca difesa o contrattacco."
+ },
+ {
+  "tag": "Gordon",
+  "q": "Secondo Gordon, quale di questi comportamenti è una barriera della comunicazione?",
+  "opts": [
+   "Dare soluzioni già pronte o consigli non richiesti",
+   "Riformulare con altre parole ciò che l'altro ha appena detto",
+   "Chiedere spiegami meglio per capire il bisogno",
+   "Dire come ci si sente davanti a un comportamento"
+  ],
+  "exp": "Le dodici barriere (linguaggio del rifiuto) includono ordinare, minacciare, fare la predica, dare soluzioni pronte, giudicare, consolare, interrogare."
+ },
+ {
+  "tag": "Gordon",
+  "q": "Il primo dei sei stadi della risoluzione dei conflitti di Gordon è:",
+  "opts": [
+   "Definire il problema in termini di bisogni",
+   "Scegliere subito la soluzione migliore",
+   "Formulare un piano d'azione dettagliato",
+   "Verificare i risultati ottenuti insieme"
+  ],
+  "exp": "Definire il problema, proporre soluzioni (brainstorming), valutarle, scegliere, pianificare, concordare la verifica. Nessuno vince e nessuno perde."
+ },
+ {
+  "tag": "Relazione educativa",
+  "q": "Perché la relazione educativa è detta asimmetrica?",
+  "opts": [
+   "Per la differenza di ruolo e di conoscenze fra docente e allievo, che non è disuguaglianza esistenziale",
+   "Perché il docente vale di più dell'allievo come persona e decide anche della sua vita privata",
+   "Perché la comunicazione va solo dal docente all'allievo e non può mai invertire la sua direzione nel tempo",
+   "Perché l'allievo ha più bisogni affettivi del docente e la relazione è soprattutto emotiva"
+  ],
+  "exp": "L'asimmetria costituisce la relazione, ma riguarda il patrimonio di conoscenze e l'autorità; la comunicazione resta bidirezionale."
+ },
+ {
+  "tag": "Relazione educativa",
+  "q": "La rivoluzione copernicana di Dewey pone al centro della relazione educativa:",
+  "opts": [
+   "L'educando",
+   "Il programma",
+   "L'insegnante",
+   "La disciplina"
+  ],
+  "exp": "Dal modello adultocentrico al puerocentrismo, già avviato da Comenio, Locke e Rousseau: al centro c'è chi impara."
+ },
+ {
+  "tag": "Relazione educativa",
+  "q": "Secondo Bauman, il fallimento di una relazione è quasi sempre:",
+  "opts": [
+   "Un fallimento di comunicazione",
+   "Un fallimento economico",
+   "Un fallimento delle regole",
+   "Un fallimento della memoria"
+  ],
+  "exp": "Per Bauman serve saper ascoltare: l'ascolto attivo, fondato su empatia e clima non giudicante, è alla base di ogni relazione positiva."
+ },
+ {
+  "tag": "Scaffolding",
+  "q": "Quale autore ha fornito le basi teoriche dello scaffolding con il concetto di zona di sviluppo prossimale?",
+  "opts": [
+   "Lev Vygotskij",
+   "Jean Piaget",
+   "Carl Rogers",
+   "Albert Bandura"
+  ],
+  "exp": "Il termine scaffolding è di Wood, Bruner e Ross (1976); il concetto che lo regge, la zona di sviluppo prossimale, è di Vygotskij."
+ },
+ {
+  "tag": "Scaffolding",
+  "q": "Con il termine fading si indica:",
+  "opts": [
+   "La riduzione progressiva dell'aiuto dell'insegnante verso l'autonomia dell'allievo",
+   "Il calo di attenzione degli studenti nella seconda parte di una lezione frontale",
+   "La perdita graduale delle conoscenze non ripassate dopo la fine dell'anno",
+   "L'abbandono scolastico precoce dei ragazzi nel primo biennio delle superiori"
+  ],
+  "exp": "Fading (da to fade, svanire), termine di Collins: gli aiuti dello scaffolding si attenuano fino a sparire."
+ },
+ {
+  "tag": "Comunicazione e sistemi",
+  "q": "Secondo il modello ecologico di Bronfenbrenner, la scuola è un esempio di:",
+  "opts": [
+   "Microsistema",
+   "Mesosistema",
+   "Esosistema",
+   "Macrosistema"
+  ],
+  "exp": "Microsistema: gli ambienti di vita diretta (famiglia, classe). Mesosistema: le relazioni fra microsistemi."
+ },
+ {
+  "tag": "Comunicazione e sistemi",
+  "q": "Nel modello ecologico di Bronfenbrenner, le relazioni tra scuola e famiglia formano un:",
+  "opts": [
+   "Mesosistema",
+   "Microsistema",
+   "Macrosistema",
+   "Cronosistema"
+  ],
+  "exp": "Esosistema: ambienti che influiscono senza la partecipazione diretta (il lavoro dei genitori). Macrosistema: cultura e valori."
+ },
+ {
+  "tag": "Comunicazione e sistemi",
+  "q": "Quale principio della pragmatica della comunicazione si deve a Watzlawick?",
+  "opts": [
+   "Non si può non comunicare",
+   "Il mezzo è il messaggio",
+   "Meglio una testa ben fatta",
+   "L'uomo è misura di tutte le cose"
+  ],
+  "exp": "Ogni comportamento comunica. Il mezzo è il messaggio è di McLuhan; la testa ben fatta di Montaigne, ripresa da Morin."
+ },
+ {
+  "tag": "Comunicazione e sistemi",
+  "q": "Secondo Watzlawick, nella relazione i comportamenti sono circolari. Significa che:",
+  "opts": [
+   "Ogni comportamento è insieme azione e risposta, e non si distingue la causa dall'effetto",
+   "Ogni comportamento si ripete uguale a intervalli regolari per tutta la vita del sistema familiare",
+   "Ogni comportamento parte dal più forte e torna a lui dopo aver coinvolto tutti gli altri",
+   "Ogni comportamento si spiega con una sola causa che lo precede nel tempo in modo lineare"
+  ],
+  "exp": "Approccio sistemico: la comunicazione funziona come un sistema, e ogni segmento si capisce solo nella rete di cui fa parte."
+ },
+ {
+  "tag": "Comunicazione e sistemi",
+  "q": "La teoria generale dei sistemi si deve a:",
+  "opts": [
+   "Ludwig von Bertalanffy",
+   "Kurt Lewin",
+   "Edgar Morin",
+   "Paul Watzlawick"
+  ],
+  "exp": "Il biologo austriaco von Bertalanffy: ogni realtà è un sistema di parti interdipendenti, dentro sistemi più ampi."
+ },
+ {
+  "tag": "Bloom",
+  "q": "Quale autore è noto per aver redatto la tassonomia degli obiettivi educativi?",
+  "opts": [
+   "Benjamin Bloom",
+   "John Hattie",
+   "Grant Wiggins",
+   "David Ausubel"
+  ],
+  "exp": "Bloom (1956): conoscenza, comprensione, applicazione, analisi, sintesi, valutazione, dal più semplice al più complesso."
+ },
+ {
+  "tag": "Bloom",
+  "q": "Nella tassonomia di Bloom, la capacità di individuare rapporti e gerarchie tra gli elementi di un insieme corrisponde a:",
+  "opts": [
+   "Analisi",
+   "Sintesi",
+   "Applicazione",
+   "Comprensione"
+  ],
+  "exp": "Analisi: scomporre e cogliere relazioni. Sintesi: ricomporre in una nuova configurazione."
+ },
+ {
+  "tag": "Bloom",
+  "q": "Nella revisione di Anderson e Krathwohl (2001), quale categoria sostituisce la sintesi e si colloca al vertice?",
+  "opts": [
+   "Creare",
+   "Valutare",
+   "Analizzare",
+   "Applicare"
+  ],
+  "exp": "I sostantivi diventano verbi (ricordare, comprendere, applicare, analizzare, valutare, creare); l'attenzione passa dai prodotti ai processi."
+ },
+ {
+  "tag": "Bloom",
+  "q": "Nella matrice di Anderson e Krathwohl, la consapevolezza della propria attività cognitiva è la conoscenza:",
+  "opts": [
+   "Metacognitiva",
+   "Fattuale",
+   "Concettuale",
+   "Procedurale"
+  ],
+  "exp": "Quattro tipi di conoscenza: fattuale (elementi di base), concettuale (relazioni), procedurale (come si fa), metacognitiva."
+ },
+ {
+  "tag": "Morin e professione",
+  "q": "Secondo Edgar Morin, una delle finalità principali dell'educazione contemporanea è:",
+  "opts": [
+   "Sviluppare la capacità di affrontare l'incertezza e l'interconnessione dei fenomeni globali",
+   "Trasmettere un sapere specialistico e separato per discipline, adatto al mercato del lavoro",
+   "Garantire la memorizzazione di un canone stabile di conoscenze uguali per tutti gli studenti",
+   "Formare cittadini fedeli alla propria nazione e diffidenti verso i problemi di altri popoli"
+  ],
+  "exp": "Fra i sette saperi: affrontare le incertezze, l'identità terrestre, la comprensione, una conoscenza pertinente contro la frammentazione."
+ },
+ {
+  "tag": "Morin e professione",
+  "q": "Educare alla cittadinanza planetaria, nella prospettiva di Morin, significa:",
+  "opts": [
+   "Formare cittadini consapevoli delle interdipendenze globali",
+   "Insegnare la geografia fisica e politica di tutti i continenti",
+   "Preparare i giovani a lavorare e a vivere all'estero",
+   "Studiare il funzionamento delle istituzioni delle Nazioni Unite"
+  ],
+  "exp": "L'identità terrestre: la coscienza di un destino planetario comune, per costruire una cittadinanza terrestre."
+ },
+ {
+  "tag": "Morin e professione",
+  "q": "Morin, riprendendo Montaigne, preferisce una testa ben fatta a una testa ben piena. Che cosa caratterizza la testa ben fatta?",
+  "opts": [
+   "Sa collegare i saperi umanistici e scientifici e dare loro senso",
+   "Ha accumulato il maggior numero possibile di nozioni e dati",
+   "Conosce a fondo una sola disciplina specialistica e i suoi metodi",
+   "Ricorda con precisione date, nomi e definizioni da manuale"
+  ],
+  "exp": "La testa ben piena accumula; la testa ben fatta collega e contestualizza, contro la parcellizzazione delle discipline."
+ },
+ {
+  "tag": "Morin e professione",
+  "q": "Nella sua filosofia dell'educazione Giovanni Gentile fa riferimento:",
+  "opts": [
+   "All'attualismo",
+   "Al positivismo",
+   "Al pragmatismo",
+   "Al personalismo"
+  ],
+  "exp": "Idealismo attuale: per Gentile chi sa, sa anche insegnare, e la didattica era inutile. Una concezione oggi superata."
+ },
+ {
+  "tag": "Morin e professione",
+  "q": "Al centro della professionalità docente, accanto alla competenza e alle abilità, c'è la riflessività. Che cos'è?",
+  "opts": [
+   "La capacità di avere uno sguardo critico su sé stessi e sui propri compiti",
+   "La capacità di riflettere la luce negli esperimenti del laboratorio di fisica",
+   "La tendenza a ripetere ogni anno le stesse lezioni preparate in passato",
+   "L'abitudine a riferire ogni decisione al dirigente scolastico"
+  ],
+  "exp": "Competenza (il capitale culturale di Bourdieu), abilità del saper fare, riflessività sulla propria pratica."
+ },
+ {
+  "tag": "Atteggiamenti",
+  "q": "Secondo il modello tripartito di Rosenberg e Hovland, un atteggiamento è composto da fattori:",
+  "opts": [
+   "Cognitivo, affettivo, comportamentale",
+   "Biologico, psicologico, sociale",
+   "Conscio, preconscio, inconscio",
+   "Visivo, uditivo, cinestesico"
+  ],
+  "exp": "Cognitivo: credenze sull'oggetto. Affettivo: reazione emotiva. Comportamentale: avvicinamento o allontanamento."
+ },
+ {
+  "tag": "Atteggiamenti",
+  "q": "La scala Likert misura un atteggiamento chiedendo:",
+  "opts": [
+   "Il grado di accordo con una serie di affermazioni",
+   "Di scegliere fra coppie di aggettivi opposti",
+   "Di disegnare l'oggetto dell'atteggiamento",
+   "Di reagire il più in fretta a uno stimolo"
+  ],
+  "exp": "Likert (1932): scala a 5 o 7 punti. Le coppie di aggettivi opposti sono il differenziale semantico di Osgood."
+ },
+ {
+  "tag": "Atteggiamenti",
+  "q": "Perché si usano i metodi impliciti per misurare gli atteggiamenti?",
+  "opts": [
+   "Per ridurre l'effetto della desiderabilità sociale sulle risposte",
+   "Perché sono più rapidi da somministrare e da correggere in classe",
+   "Perché misurano soltanto la componente cognitiva dell'atteggiamento",
+   "Perché non richiedono il consenso informato del soggetto esaminato"
+  ],
+  "exp": "Nei metodi espliciti il soggetto controlla la risposta e, sui temi sensibili, dà quella socialmente accettabile."
+ },
+ {
+  "tag": "Atteggiamenti",
+  "q": "La psicologia sociale è definita da Allport come lo studio di come pensieri e comportamenti sono influenzati:",
+  "opts": [
+   "Dalla presenza effettiva, immaginata o implicita degli altri",
+   "Dai fattori genetici ereditati dai genitori e dai nonni",
+   "Dalle strutture e dai processi del sistema nervoso centrale",
+   "Dai rinforzi ricevuti nella prima infanzia in famiglia"
+  ],
+  "exp": "Definizione di Gordon Allport; la psicologia sociale studia atteggiamenti, pregiudizio, gruppi, leadership, persuasione."
+ },
+ {
+  "tag": "Pregiudizio e persuasione",
+  "q": "Qual è la differenza fra pregiudizio e stereotipo?",
+  "opts": [
+   "Il pregiudizio è un atteggiamento valutativo, spesso negativo; lo stereotipo un'immagine semplificata di una categoria",
+   "Il pregiudizio riguarda solo gli oggetti fisici; lo stereotipo riguarda solo le persone e i gruppi sociali di appartenenza",
+   "Il pregiudizio nasce dall'esperienza diretta e verificata; lo stereotipo nasce in assenza di qualsiasi informazione sui gruppi",
+   "Il pregiudizio è sempre positivo; lo stereotipo è sempre negativo e porta in ogni caso alla discriminazione dei gruppi"
+  ],
+  "exp": "Lo stereotipo, per Stallybrass, è un'immagine mentale semplificata al massimo; spesso alimenta un pregiudizio verso un outgroup."
+ },
+ {
+  "tag": "Pregiudizio e persuasione",
+  "q": "Qual è uno dei principali metodi per ridurre il pregiudizio fra gruppi, utile anche nella scuola interculturale?",
+  "opts": [
+   "Il contatto sociale",
+   "La separazione dei gruppi",
+   "La punizione del pregiudizio",
+   "Il silenzio sul tema"
+  ],
+  "exp": "Aumentare le interazioni e la conoscenza fra membri di gruppi diversi."
+ },
+ {
+  "tag": "Pregiudizio e persuasione",
+  "q": "Quale principio della persuasione di Cialdini illustra l'esperimento di Milgram?",
+  "opts": [
+   "L'autorità",
+   "La reciprocità",
+   "La scarsità",
+   "La simpatia"
+  ],
+  "exp": "Tendiamo a eseguire i comandi di fonti autorevoli: nell'esperimento lo sperimentatore ordinava scosse (finte) fino a 450 volt."
+ },
+ {
+  "tag": "Pregiudizio e persuasione",
+  "q": "Secondo Festinger, la dissonanza cognitiva è:",
+  "opts": [
+   "Il disagio prodotto da due rappresentazioni in conflitto, che spinge a ristabilire la coerenza",
+   "La difficoltà di comprendere un messaggio a causa dei rumori presenti nel canale comunicativo",
+   "Il conflitto fra Es e Super-Io che l'Io risolve con i meccanismi di difesa tipici dell'adolescenza",
+   "La differenza fra ciò che un allievo sa fare da solo e ciò che fa con l'aiuto di un esperto"
+  ],
+  "exp": "Si riduce cambiando opinione o comportamento, modificando l'ambiente o aggiungendo un elemento consonante."
+ },
+ {
+  "tag": "Leadership e potere",
+  "q": "Quale teoria della leadership sostiene che il leader efficace dipende dal contesto in cui si trova il gruppo?",
+  "opts": [
+   "La teoria situazionale",
+   "La teoria del grande uomo",
+   "La teoria dei tratti",
+   "La teoria del campo"
+  ],
+  "exp": "Il grande uomo e i tratti guardano alle caratteristiche interne; l'approccio transazionale guarda allo scambio fra leader e membri."
+ },
+ {
+  "tag": "Leadership e potere",
+  "q": "Secondo Bion, quando un gruppo idealizza il leader come onnipotente si trova nell'assunto di base di:",
+  "opts": [
+   "Dipendenza",
+   "Lotta-fuga",
+   "Accoppiamento",
+   "Coesione"
+  ],
+  "exp": "Bion: dipendenza (leader idealizzato, poi svalutato), lotta-fuga (nemico esterno), accoppiamento (attesa positiva su una coppia)."
+ },
+ {
+  "tag": "Leadership e potere",
+  "q": "Nella classificazione di French e Raven, il potere che si fonda sull'identificazione con chi lo detiene è il potere:",
+  "opts": [
+   "D'esempio (referente)",
+   "Coercitivo",
+   "Di ricompensa",
+   "Legittimo"
+  ],
+  "exp": "Cinque basi del potere: ricompensa, coercitivo, legittimo, d'esempio (referente), di competenza."
+ },
+ {
+  "tag": "Leadership e potere",
+  "q": "Gustave Le Bon, in Psicologia delle folle, descrive la folla come:",
+  "opts": [
+   "Un'anima collettiva irrazionale che annulla le personalità e depersonalizza",
+   "Una totalità dinamica fondata sull'interdipendenza dei suoi membri",
+   "Un gruppo cooperativo che persegue obiettivi condivisi dai partecipanti",
+   "Un sistema di relazioni circolari e paritarie fra tutti i presenti"
+  ],
+  "exp": "Le Bon parla di suggestione unidirezionale dei capi e di degenerazione irrazionale; la totalità dinamica è invece il gruppo di Lewin."
+ },
+ {
+  "tag": "Leadership e potere",
+  "q": "Kurt Lewin è considerato il promotore della ricerca-azione, intesa come:",
+  "opts": [
+   "Una ricerca sociale che diventa motore di cambiamento e abbatte la barriera fra teoria e prassi",
+   "Una ricerca condotta solo in laboratorio, lontano dai contesti reali in cui le persone agiscono",
+   "Un'osservazione distaccata della classe che non deve mai modificare ciò che viene osservato dal docente",
+   "Una raccolta di dati statistici nazionali per confrontare i risultati delle diverse scuole"
+  ],
+  "exp": "Lewin studia anche lo spazio di vita (teoria del campo) e, con Lippitt e White, gli stili di conduzione dei gruppi."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Adolescenza": "Adolescenza e psicoanalisi",
+ "Psicoanalisi dell'adolescenza": "Adolescenza e psicoanalisi",
+ "Erikson": "Identità: Erikson e Marcia",
+ "Marcia": "Identità: Erikson e Marcia",
+ "Identità e sé": "Identità: Erikson e Marcia",
+ "Piaget": "Pensiero e morale",
+ "Kohlberg": "Pensiero e morale",
+ "Bandura": "Pensiero e morale",
+ "Stili genitoriali": "Stili genitoriali ed educativi",
+ "Stili educativi": "Stili genitoriali ed educativi",
+ "Gruppo": "Gruppo e bullismo",
+ "Bullismo": "Gruppo e bullismo",
+ "Rogers": "Relazione educativa",
+ "Gordon": "Relazione educativa",
+ "Relazione educativa": "Relazione educativa",
+ "Scaffolding": "Relazione educativa",
+ "Comunicazione e sistemi": "Sistemi, Bloom, Morin",
+ "Bloom": "Sistemi, Bloom, Morin",
+ "Morin e professione": "Sistemi, Bloom, Morin",
+ "Atteggiamenti": "Psicologia sociale",
+ "Pregiudizio e persuasione": "Psicologia sociale",
+ "Leadership e potere": "Psicologia sociale"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_adolescenza_v1';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

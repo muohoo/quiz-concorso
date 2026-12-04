@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Jerome Bruner</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Jerome Bruner</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Profilo e cultura",
+  "q": "Quale fattore considera Bruner il principale per dare forma alla mente?",
+  "opts": [
+   "La cultura",
+   "La maturazione biologica",
+   "Il rinforzo ambientale",
+   "L'eredità genetica"
+  ],
+  "exp": "Per Bruner la cultura è il fattore principale che dà forma alla mente. La mente si sviluppa grazie alla capacità di operare con i concetti, strumenti con cui l'uomo interagisce con la realtà."
+ },
+ {
+  "tag": "Profilo e cultura",
+  "q": "Come definisce Bruner il proprio approccio ai concetti?",
+  "opts": [
+   "Concettualismo strumentale",
+   "Realismo concettuale",
+   "Nominalismo logico",
+   "Costruttivismo radicale"
+  ],
+  "exp": "Per Bruner i concetti sono strumenti con cui l'uomo interagisce con la realtà, rappresentandola e comprendendola: per questo parla di concettualismo strumentale. Il concetto è strumentale e convenzionale, nella scia di Kant."
+ },
+ {
+  "tag": "Profilo e cultura",
+  "q": "A quale corrente psicologica aderisce inizialmente Bruner?",
+  "opts": [
+   "New Look",
+   "Gestalt",
+   "Comportamentismo",
+   "Psicoanalisi"
+  ],
+  "exp": "Bruner aderisce inizialmente al New Look on perception, che studia la percezione come processo attivo, influenzato da bisogni, motivazioni e stati emotivi."
+ },
+ {
+  "tag": "Profilo e cultura",
+  "q": "Che cosa riprende Bruner da Vygotskij?",
+  "opts": [
+   "Il ruolo dei fattori storici, sociali e culturali nello sviluppo e la zona di sviluppo prossimale",
+   "L'idea di schema come struttura funzionale che porta alla conoscenza del mondo circostante",
+   "Gli stadi rigidi legati all'età biologica del bambino e al suo livello di maturazione",
+   "Il rapporto tra stimolo e risposta come base di ogni apprendimento scolastico"
+  ],
+  "exp": "Da Vygotskij Bruner deriva l'importanza dei fattori storici, sociali e culturali nella percezione e nello sviluppo, e l'idea di sviluppo legato a ciò che il bambino sa fare in prospettiva (ZSP). Da Piaget prende il carattere scientifico della ricerca e l'idea di schema."
+ },
+ {
+  "tag": "Profilo e cultura",
+  "q": "Che cosa sono gli amplificatori culturali, per Bruner?",
+  "opts": [
+   "Strumenti e simboli che potenziano le capacità sensoriali, motorie e di pensiero",
+   "Fattori biologici che accrescono il cervello senza bisogno di interazioni sociali",
+   "Rinforzi che l'adulto dà al bambino per aumentare la frequenza di un comportamento",
+   "Dispositivi usati in laboratorio per misurare la velocità della percezione visiva"
+  ],
+  "exp": "Strumenti e simboli della cultura (linguaggio, scrittura, ma anche pc e tv) modellano il pensiero: amplificano il sistema sensoriale, motorio e intellettivo. Imparare a scrivere, per esempio, riorganizza i processi mentali."
+ },
+ {
+  "tag": "Profilo e cultura",
+  "q": "Che cosa indica Kaye con il termine apprendistato, nella prospettiva di Bruner?",
+  "opts": [
+   "L'ingresso graduale del bambino nella cultura attraverso attività congiunte con l'adulto",
+   "Il periodo di formazione professionale che segue, per molti ragazzi, la fine della scuola dell'obbligo",
+   "L'apprendimento per prove ed errori che il bambino compie da solo nel gioco libero",
+   "La fase in cui il bambino imita i coetanei più grandi senza l'aiuto degli adulti"
+  ],
+  "exp": "Per Kaye il bambino si introduce gradualmente nei contenuti della propria cultura attraverso le attività congiunte con l'adulto: è un apprendistato."
+ },
+ {
+  "tag": "Profilo e cultura",
+  "q": "Nei nove principi de La cultura dell'educazione (1996), che cosa afferma il principio dello strumentalismo?",
+  "opts": [
+   "L'educazione non è neutra: fornisce modi di pensare, sentire e agire",
+   "La realtà non è data ma costruita, e l'educazione ne fornisce gli strumenti",
+   "Il significato dei fatti dipende dalla prospettiva di chi li elabora",
+   "Comprendiamo la realtà come narrazioni, storie tra altre storie"
+  ],
+  "exp": "Per il principio dello strumentalismo l'educazione non è neutra: produce conseguenze, e deve valorizzare i talenti. Le altre opzioni descrivono i principi del costruttivismo, della prospettiva e narrativo."
+ },
+ {
+  "tag": "Profilo e cultura",
+  "q": "Quale principio de La cultura dell'educazione afferma che la realtà non è data ma costruita?",
+  "opts": [
+   "Il principio del costruttivismo",
+   "Il principio delle limitazioni",
+   "Il principio istituzionale",
+   "Il principio dell'esternalizzazione"
+  ],
+  "exp": "Il principio del costruttivismo: la realtà è costruita e l'educazione fornisce gli strumenti per costruirla. L'esternalizzazione riguarda le opere che incarnano la cultura; il principio istituzionale la scuola come istituzione."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "Che cosa distingue il pensiero narrativo da quello logico-scientifico, per Bruner?",
+  "opts": [
+   "Mira alla verosimiglianza, non alla verifica empirica e logica",
+   "Mira alla verità, provata con dimostrazioni e falsificazioni",
+   "Procede per algoritmi definiti e trasmissibili passo per passo",
+   "Si fonda su leggi causali che spiegano ogni evento del racconto"
+  ],
+  "exp": "Le costruzioni logiche possono essere eliminate con la falsificazione; le costruzioni narrative raggiungono solo la verosimiglianza. Il racconto si governa con la necessità narrativa, non con la verifica empirica."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "Nella metafora delle due mani, che cosa rappresenta la mano sinistra?",
+  "opts": [
+   "Il pensiero narrativo, irregolare e legato alle interazioni",
+   "Il pensiero logico, lineare e deduttivo, interno alla mente",
+   "Il pensiero motorio, legato alla rappresentazione esecutiva",
+   "Il pensiero analitico, che procede per algoritmi definiti"
+  ],
+  "exp": "La mano destra è il pensiero logico-scientifico, lineare e deduttivo; la mano sinistra è il pensiero narrativo, più irregolare, che si sviluppa grazie alle interazioni. Per Bruner le due mani devono lavorare insieme per conoscere il mondo."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "Perché, per Bruner, il pensiero narrativo è universale?",
+  "opts": [
+   "È una forma cognitiva propria della specie, presente in tutte le culture",
+   "È una tecnica letteraria insegnata a scuola in tutti i paesi del mondo",
+   "Nasce con la scrittura e si diffonde con l'alfabetizzazione di massa",
+   "Dipende da una lingua comune a tutti i popoli fin dalle origini"
+  ],
+  "exp": "Il pensiero narrativo è una forma di organizzazione mentale di cui è dotata la nostra specie: appartiene a tutte le culture e compare fin dalla prima infanzia."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "Che cosa indica la violazione della canonicità nella struttura della narrazione?",
+  "opts": [
+   "Un imprevisto che rompe la normalità e crea uno squilibrio",
+   "La disposizione degli eventi lungo un processo temporale",
+   "Il valore del racconto come rappresentazione, non come fatto",
+   "L'inserimento della narrazione in un genere riconoscibile"
+  ],
+  "exp": "Nella narrazione c'è una fase normale, canonica; poi un evento precipitante rompe la normalità e crea squilibrio. Le altre opzioni descrivono sequenzialità, opacità referenziale e appartenenza a un genere."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "Che cosa indica l'opacità referenziale della narrazione?",
+  "opts": [
+   "Il racconto vale come rappresentazione e si giudica sulla verosimiglianza",
+   "Il racconto tratta questioni specifiche dei protagonisti della trama",
+   "Gli eventi si capiscono solo in rapporto al contesto generale che li contiene",
+   "Il linguaggio del racconto è metaforico ed esprime ciò che potrebbe accadere"
+  ],
+  "exp": "Una narrazione vale come rappresentazione, non come riferimento a un oggetto concreto: non si parla di vero o falso, ma di verosimiglianza legata alla coerenza del racconto."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "Quali sono i cinque elementi della composizione pentadica di una narrazione?",
+  "opts": [
+   "Attore, azione, scopo, scena, strumento",
+   "Inizio, sviluppo, crisi, svolta, finale",
+   "Autore, lettore, testo, contesto, genere",
+   "Tempo, luogo, causa, effetto, morale"
+  ],
+  "exp": "Una narrazione ben formata ha cinque elementi: attore, azione, scopo, scena, strumento. Finché sono in equilibrio, la narrazione procede in modo canonico."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "Come si chiama la caratteristica per cui gli eventi di una storia si comprendono solo in rapporto al contesto generale?",
+  "opts": [
+   "Componibilità ermeneutica",
+   "Opacità referenziale",
+   "Particolarità",
+   "Sequenzialità"
+  ],
+  "exp": "Componibilità ermeneutica: l'interdipendenza parte-tutto crea una circolarità che rende inadeguata un'analisi basata solo sulla causalità logica."
+ },
+ {
+  "tag": "Pensiero narrativo",
+  "q": "In quale opera Bruner descrive nel dettaglio le caratteristiche della narrazione?",
+  "opts": [
+   "La mente a più dimensioni (1986)",
+   "A Study of Thinking (1956)",
+   "The Process of Education (1960)",
+   "The Act of Discovery (1961)"
+  ],
+  "exp": "Le caratteristiche della narrazione (sequenzialità, particolarità, intenzionalità, opacità referenziale, componibilità ermeneutica, violazione della canonicità, composizione pentadica, incertezza, genere) sono definite ne La mente a più dimensioni (1986)."
+ },
+ {
+  "tag": "New Look e percezione",
+  "q": "Come intende la percezione il New Look?",
+  "opts": [
+   "Un processo attivo, influenzato da bisogni, motivazioni ed emozioni",
+   "Una risposta meccanica e prevedibile a uno stimolo esterno di qualsiasi tipo",
+   "Un processo attivo, ma regolato da leggi immutabili e universali",
+   "Una copia fedele degli oggetti fatta dagli organi di senso"
+  ],
+  "exp": "Contro il comportamentismo, i meccanismi percettivi non si riducono allo schema stimolo-risposta. Contro la Gestalt, le modalità attive della percezione non sono leggi immutabili: dipendono da motivazioni, esperienze e aspettative."
+ },
+ {
+  "tag": "New Look e percezione",
+  "q": "Nell'esperimento delle monete (1947), quali bambini sovrastimano di più le dimensioni delle monete?",
+  "opts": [
+   "I bambini di famiglie indigenti",
+   "I bambini di famiglie agiate",
+   "I bambini del gruppo di controllo",
+   "I bambini più piccoli del campione"
+  ],
+  "exp": "I bambini poveri sovrastimano le monete fino al 40%, quelli agiati fino al 20%; il gruppo di controllo, con cartoncini, è preciso. Il bisogno e il valore sociale dell'oggetto influenzano la percezione."
+ },
+ {
+  "tag": "New Look e percezione",
+  "q": "Come chiama Bruner i fattori della percezione legati al sistema nervoso e agli organi di senso?",
+  "opts": [
+   "Autoctoni",
+   "Comportamentali",
+   "Motivazionali",
+   "Ambientali"
+  ],
+  "exp": "I fattori autoctoni dipendono dalle proprietà elettrochimiche degli organi sensoriali e del sistema nervoso e sono prevedibili. I fattori comportamentali (apprendimento, motivazione, bisogni sociali) sono l'oggetto di studio del New Look."
+ },
+ {
+  "tag": "New Look e percezione",
+  "q": "Nell'esperimento delle carte incongruenti (1949), un tre di cuori nero viene visto come tre di picche. Che fenomeno è?",
+  "opts": [
+   "Dominanza",
+   "Compromesso",
+   "Rottura",
+   "Shock ricognitivo"
+  ],
+  "exp": "Nella dominanza uno degli elementi usuali si estende a tutto il campo percettivo: il nero trasforma i cuori in picche. Nel compromesso il tre di cuori nero appare viola; nella rottura il soggetto non riesce a dire che cosa vede."
+ },
+ {
+  "tag": "New Look e percezione",
+  "q": "Che cosa mostra l'esperimento delle carte incongruenti?",
+  "opts": [
+   "Tendiamo a ricondurre una novità percettiva a qualcosa di già noto",
+   "Le carte insolite si riconoscono prima di quelle usuali e familiari",
+   "La percezione non dipende dalle aspettative né dalle emozioni",
+   "Il riconoscimento avviene per prove ed errori, come in Thorndike"
+  ],
+  "exp": "Le carte insolite si riconoscono più tardi (in media 114 ms contro 28 ms). Tendiamo a ricondurre il campo insolito a quello usuale: economizziamo gli sforzi, ma limitiamo la percezione del nuovo."
+ },
+ {
+  "tag": "Categorie e concetti",
+  "q": "Che cos'è un concetto, per Bruner?",
+  "opts": [
+   "Una rappresentazione mentale astratta di una categoria con attributi ricorrenti",
+   "Una collezione di oggetti concreti a cui è stato dato un nome comune dalla comunità",
+   "Un'immagine mentale dettagliata e identica a un oggetto conosciuto",
+   "Una regola logica che si applica in modo rigido a ogni situazione"
+  ],
+  "exp": "La categoria è una collezione di oggetti a cui si dà un nome; il concetto è la sua rappresentazione mentale astratta, costruita sugli attributi ricorrenti. Aiuta a ragionare in astratto, a conservare informazioni e a comunicare."
+ },
+ {
+  "tag": "Categorie e concetti",
+  "q": "Perché organizzare il mondo in categorie aiuta a ragionare?",
+  "opts": [
+   "Riduce la complessità dell'ambiente ed economizza gli sforzi della mente",
+   "Aumenta la quantità di informazioni da studiare su ogni singolo oggetto",
+   "Permette di trattare ogni oggetto ed evento nella sua unicità",
+   "Elimina il bisogno di distinguere tra attributi rilevanti e irrilevanti"
+  ],
+  "exp": "La categorizzazione riduce la complessità dell'ambiente, permette di identificare gli oggetti e riduce la necessità di apprendere continuamente: economizza gli sforzi della mente."
+ },
+ {
+  "tag": "Categorie e concetti",
+  "q": "In A Study of Thinking (1956), come si chiama la categoria \"carte con una figura nera\"?",
+  "opts": [
+   "Congiuntiva",
+   "Disgiuntiva",
+   "Relazionale",
+   "Inclusiva"
+  ],
+  "exp": "Servono insieme due valori: colore nero e una figura. È una categoria congiuntiva. Con oppure (una figura o due cornici) è disgiuntiva; quando mette in rapporto due attributi (più figure che cornici) è relazionale."
+ },
+ {
+  "tag": "Categorie e concetti",
+  "q": "Che tipo di categoria è \"carte con un numero di figure maggiore del numero di cornici\"?",
+  "opts": [
+   "Relazionale",
+   "Congiuntiva",
+   "Disgiuntiva",
+   "Esclusiva"
+  ],
+  "exp": "Una categoria relazionale mette in relazione due attributi: qui il numero di figure deve superare quello delle cornici."
+ },
+ {
+  "tag": "Rappresentazioni",
+  "q": "Quali sono i tre sistemi di rappresentazione di Bruner, in ordine di comparsa?",
+  "opts": [
+   "Esecutivo, iconico, simbolico",
+   "Iconico, esecutivo, simbolico",
+   "Simbolico, iconico, esecutivo",
+   "Sensomotorio, iconico, formale"
+  ],
+  "exp": "Prima la rappresentazione esecutiva o attiva (azione, primo anno), poi quella iconica (immagine, dal secondo anno), infine quella simbolica (linguaggio e simboli)."
+ },
+ {
+  "tag": "Rappresentazioni",
+  "q": "Come si impara nella rappresentazione esecutiva?",
+  "opts": [
+   "Facendo",
+   "Osservando",
+   "Ascoltando",
+   "Ragionando"
+  ],
+  "exp": "Nella rappresentazione esecutiva la realtà si codifica con l'azione: si impara facendo. Resta anche nell'adulto, per le attività che si imparano facendo, come andare in bicicletta o fare un nodo."
+ },
+ {
+  "tag": "Rappresentazioni",
+  "q": "Qual è il vantaggio della rappresentazione iconica rispetto a quella esecutiva?",
+  "opts": [
+   "Si affranca dall'azione e permette di evocare oggetti non presenti",
+   "Non ha alcuna somiglianza con la realtà che viene rappresentata",
+   "Permette il ragionamento astratto con simboli matematici e formule",
+   "Riproduce in modo fedele e completo ogni dettaglio dell'oggetto"
+  ],
+  "exp": "L'immagine si libera dall'azione e dalla realtà concreta: richiama l'oggetto anche in sua assenza. Non è una riproduzione fedele, ma una selezione di tratti guidata da interesse e conoscenze."
+ },
+ {
+  "tag": "Rappresentazioni",
+  "q": "Che cosa caratterizza la rappresentazione simbolica?",
+  "opts": [
+   "Non somiglia alla realtà: la media il significato dei simboli",
+   "Riproduce la realtà con immagini visive, uditive o tattili",
+   "Codifica la realtà con sequenze di azioni e programmi motori",
+   "Compare per prima, già nel primo anno di vita del bambino"
+  ],
+  "exp": "Il simbolo non ha somiglianza con ciò che rappresenta: il rapporto è mediato dal significato (di una parola, di un numero). Così diventano possibili il ragionamento astratto e l'andare oltre l'informazione data."
+ },
+ {
+  "tag": "Rappresentazioni",
+  "q": "Che relazione c'è tra i tre sistemi di rappresentazione?",
+  "opts": [
+   "Sono compresenti e interdipendenti, senza gerarchia rigida",
+   "Si sostituiscono uno all'altro con il passare degli stadi",
+   "Quello simbolico, acquisito, rende inutili gli altri due",
+   "Sono indipendenti e si sviluppano senza influenzarsi"
+  ],
+  "exp": "Ogni forma compare in un periodo, ma permane e si evolve senza essere sostituita. Le capacità simboliche presuppongono quelle attive e iconiche, e le forme si combinano in rappresentazioni più complesse."
+ },
+ {
+  "tag": "Rappresentazioni",
+  "q": "Fino a che età il sistema iconico è il sistema di codifica più usato?",
+  "opts": [
+   "Fino ai 6-7 anni",
+   "Fino ai 12 mesi",
+   "Fino ai 2 anni",
+   "Fino ai 14 anni"
+  ],
+  "exp": "Il sistema iconico è il più usato fino ai 6-7 anni, anche se dai 2 anni il bambino padroneggia il linguaggio."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Perché si convocò nel 1959 la conferenza di Woods Hole, presieduta da Bruner?",
+  "opts": [
+   "Per discutere i limiti della scuola americana dopo il lancio dello Sputnik",
+   "Per celebrare il successo del metodo di Dewey nelle scuole pubbliche americane",
+   "Per introdurre la psicoanalisi nella formazione degli insegnanti",
+   "Per definire i test di intelligenza da usare nelle scuole pubbliche"
+  ],
+  "exp": "Il lancio dello Sputnik (1957) mostrò il vantaggio tecnico-scientifico sovietico. A Woods Hole si discussero i limiti del sistema educativo americano, fino ad allora fondato sulle idee di Dewey e della scuola attiva."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Che cosa intende Bruner per struttura di una disciplina?",
+  "opts": [
+   "Il nucleo delle idee fondanti e delle relazioni che le legano",
+   "L'elenco completo dei contenuti previsti dal programma ministeriale",
+   "La sequenza rigida delle lezioni stabilita dal docente a inizio anno",
+   "L'insieme delle verifiche con cui si valuta lo studente nella materia"
+  ],
+  "exp": "La struttura è il nucleo delle idee chiave e delle relazioni che le legano, non un elenco di principi. Apprendere la struttura vuol dire imparare a mettere in relazione."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Che cos'è il transfer non specifico?",
+  "opts": [
+   "Un principio generale appreso diventa base per affrontare nuovi problemi",
+   "Un'abilità appresa si applica a compiti molto simili a quello in cui è stata acquisita",
+   "Un apprendimento scolastico si dimentica quando non viene più usato",
+   "Un'abilità motoria passa da un arto all'altro con l'esercizio"
+  ],
+  "exp": "Nel transfer specifico un'abilità si applica a compiti molto simili. Nel transfer non specifico un principio, un'idea fondante, matura un'attitudine generale e diventa base per riconoscere nuovi problemi. Bruner lo considera il più importante."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Come si chiama il curricolo che presenta le idee chiave in modo intuitivo e poi le riprende in forme sempre più formali?",
+  "opts": [
+   "Curricolo a spirale",
+   "Curricolo lineare",
+   "Curricolo modulare",
+   "Curricolo per competenze"
+  ],
+  "exp": "Nel curricolo a spirale le idee chiave tornano periodicamente, in forma sempre più elaborata e simbolica. Si collega ai tre sistemi di rappresentazione."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Che cosa afferma il principio da cui nasce il curricolo a spirale?",
+  "opts": [
+   "Gli aspetti fondamentali di ogni disciplina si possono insegnare a qualsiasi età, in una certa forma",
+   "Le idee più complesse si devono rinviare finché lo studente non è abbastanza maturo per comprenderle",
+   "Ogni disciplina si insegna una sola volta, in modo completo, nel grado di scuola adatto",
+   "Gli argomenti si presentano subito in forma formale, per abituare lo studente all'astrazione"
+  ],
+  "exp": "Ogni capacità o conoscenza ha una versione adatta a qualsiasi età. Contro l'abitudine di rinviare gli argomenti difficili, Bruner propone la readiness for learning: la prontezza si costruisce."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Qual è la procedura caratteristica del pensiero analitico, secondo Bruner?",
+  "opts": [
+   "L'algoritmo",
+   "L'euristica",
+   "L'intuizione",
+   "La narrazione"
+  ],
+  "exp": "Il pensiero analitico procede un passo alla volta, con procedure definite e trasmissibili: l'algoritmo. Il pensiero intuitivo usa procedure euristiche, per tentativi, e può generare conoscenza nuova."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Perché i curricoli tradizionali hanno evitato il pensiero intuitivo?",
+  "opts": [
+   "Le procedure euristiche sono difficili da valutare e quantificare",
+   "Il pensiero intuitivo non genera mai conoscenze nuove",
+   "Il pensiero intuitivo è più facile da trasmettere di quello analitico",
+   "Le intuizioni portano sempre a soluzioni errate"
+  ],
+  "exp": "Una procedura intuitiva, anche se errata, ha una sua validità, ma è difficile da quantificare: un errore intuitivo si confonde con un errore ingenuo. Per Bruner invece formulare ipotesi è un'attitudine da coltivare."
+ },
+ {
+  "tag": "Struttura e curricolo",
+  "q": "Qual è per Bruner la vera motivazione all'apprendimento?",
+  "opts": [
+   "Cogliere la struttura della disciplina",
+   "Ricevere premi e lodi dal docente",
+   "Superare l'esame finale con un buon voto",
+   "Usare strumenti audiovisivi spettacolari"
+  ],
+  "exp": "Tecnologie e audiovisivi motivano all'inizio, ma l'effetto cala presto; premi e punizioni rendono lo studente passivo. La scoperta delle idee fondanti è una ricompensa intrinseca."
+ },
+ {
+  "tag": "Teoria dell'istruzione",
+  "q": "Qual è la differenza tra teoria dell'istruzione e teoria dell'apprendimento?",
+  "opts": [
+   "La prima è prescrittiva e normativa; la seconda è descrittiva",
+   "La prima è descrittiva; la seconda è prescrittiva e normativa",
+   "La prima riguarda il durante; la seconda riguarda il prima",
+   "La prima vale per gli adulti; la seconda vale per i bambini"
+  ],
+  "exp": "La teoria dell'istruzione prescrive che cosa fare e si occupa del prima dell'apprendimento. La teoria dell'apprendimento descrive che cosa accade durante e dopo."
+ },
+ {
+  "tag": "Teoria dell'istruzione",
+  "q": "Quali sono le quattro caratteristiche della teoria dell'istruzione di Bruner?",
+  "opts": [
+   "Predisposizione, struttura, sequenza, conseguenza",
+   "Attivazione, mantenimento, direzione, verifica",
+   "Comprendere, ricordare, trasferire, collegare",
+   "Esposizione, ascolto, ripetizione, esame"
+  ],
+  "exp": "Predisposizione (fattori che preparano ad apprendere), struttura (il set minimo di proposizioni di un campo), sequenza (ordine e ritmo ottimali), conseguenza (gestione di ricompense e punizioni)."
+ },
+ {
+  "tag": "Teoria dell'istruzione",
+  "q": "In quali tre fasi si articola l'esplorazione nella predisposizione ad apprendere?",
+  "opts": [
+   "Attivazione, mantenimento, direzione",
+   "Osservazione, imitazione, ripetizione",
+   "Comprensione, produzione, verifica",
+   "Esposizione, scoperta, valutazione"
+  ],
+  "exp": "L'attivazione è il punto di partenza e richiede un certo livello di incertezza per stimolare la curiosità. Il mantenimento fa sì che i benefici superino i rischi. La direzione mantiene chiaro l'obiettivo."
+ },
+ {
+  "tag": "Teoria dell'istruzione",
+  "q": "Che cosa indica l'economia della struttura di una disciplina?",
+  "opts": [
+   "Il potere di semplificare la diversità dell'informazione dentro un campo",
+   "La capacità di generare nuove proposizioni oltre l'informazione data",
+   "La quantità di argomenti che il docente svolge durante l'anno scolastico",
+   "La riduzione delle ore di lezione dedicate a una disciplina nel curricolo"
+  ],
+  "exp": "L'economia della struttura è il potere di semplificare la diversità dell'informazione: molti aspetti diventano casi particolari di poche proposizioni generali. Con la potenza (rendere la conoscenza manipolabile) è uno dei criteri con cui Bruner valuta una struttura."
+ },
+ {
+  "tag": "Scoperta e scaffolding",
+  "q": "Che differenza c'è tra insegnamento espositivo e ipotetico?",
+  "opts": [
+   "Nell'ipotetico docente e studente collaborano e lo studente formula ipotesi",
+   "Nell'espositivo lo studente organizza i contenuti mentre il docente si limita ad ascoltare",
+   "Nell'ipotetico il docente espone e lo studente si limita ad ascoltare",
+   "Nell'espositivo docente e studente sono su un piano di parità"
+  ],
+  "exp": "Nell'insegnamento espositivo il docente espone e organizza i contenuti, lo studente ascolta. In quello ipotetico sono su un piano collaborativo: lo studente formula contenuti e si chiede cosa succede se. Favorisce la scoperta."
+ },
+ {
+  "tag": "Scoperta e scaffolding",
+  "q": "Che cosa mostra il gioco delle venti domande sull'auto uscita di strada?",
+  "opts": [
+   "Conviene partire da domande generali e restringere il campo con domande connesse",
+   "Conviene fare subito domande molto specifiche, così da arrivare prima e in fretta alla causa",
+   "Conviene raccogliere molte informazioni sconnesse prima di formulare ipotesi",
+   "Conviene che lo sperimentatore suggerisca la causa dopo le prime domande"
+  ],
+  "exp": "La strategia vincente parte da domande generali (l'incidente dipende dal guidatore?) e procede verso domande specifiche connesse alle precedenti: Bruner la chiama conoscenza cumulata."
+ },
+ {
+  "tag": "Scoperta e scaffolding",
+  "q": "Nell'esperimento delle coppie di parole (sedia-foresta), quale gruppo di bambini ricorda di più?",
+  "opts": [
+   "Chi crea da sé un nesso tra le parole",
+   "Chi memorizza le coppie a ripetizione",
+   "Chi riceve un nesso già pronto",
+   "Chi ascolta le coppie una sola volta"
+  ],
+  "exp": "Il gruppo che costruisce da sé il nesso ricorda di più; chi riceve un nesso confezionato ricorda meno, chi memorizza meccanicamente ancora meno. La scoperta favorisce il recupero dell'informazione dalla memoria."
+ },
+ {
+  "tag": "Scoperta e scaffolding",
+  "q": "Che cosa significa scaffolding?",
+  "opts": [
+   "Impalcatura: il tutor aiuta a passare da abilità inferiori a una superiore",
+   "Rinforzo: il tutor premia ogni risposta corretta dell'apprendente con lodi",
+   "Modellamento: il tutor guida il comportamento per approssimazioni",
+   "Esposizione: il tutor presenta i contenuti in forma ordinata"
+  ],
+  "exp": "Scaffolding vuol dire impalcatura. Nell'articolo del 1976 il tutor aiuta l'apprendente (tutee) a combinare abilità di base in un'abilità superiore, per risolvere un problema che da solo non risolverebbe. Si collega alla ZSP di Vygotskij."
+ },
+ {
+  "tag": "Scoperta e scaffolding",
+  "q": "Nell'esperimento della piramide di blocchi, come interviene il tutor con i bambini di tre anni?",
+  "opts": [
+   "In modo soprattutto operativo, con gesti",
+   "In modo soprattutto verbale, con indicazioni",
+   "Confermando la procedura già avviata",
+   "Lasciandoli lavorare senza intervenire"
+  ],
+  "exp": "Con i bambini di tre anni l'intervento è soprattutto operativo, con gesti; con quelli di quattro soprattutto verbale; con quelli di cinque il tutor accompagna e conferma la procedura."
+ },
+ {
+  "tag": "Scoperta e scaffolding",
+  "q": "Che cosa conferma l'esperimento della piramide sul rapporto tra comprensione e risoluzione?",
+  "opts": [
+   "La comprensione di un problema non implica la sua risoluzione",
+   "La risoluzione di un problema precede sempre la sua comprensione",
+   "Chi comprende un problema sa sempre anche risolverlo da solo",
+   "Comprensione e risoluzione si sviluppano nello stesso momento"
+  ],
+  "exp": "La comprensione precede la risoluzione, ma non la garantisce. I bambini di tre anni capiscono la bontà di una combinazione corretta, anche se non riescono a completare il compito. Nello iato tra le due intervengono tutor e scaffolding."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Profilo e cultura": "Profilo e cultura",
+ "Pensiero narrativo": "Pensiero narrativo",
+ "New Look e percezione": "New Look e percezione",
+ "Categorie e concetti": "Categorie e concetti",
+ "Rappresentazioni": "Rappresentazioni",
+ "Struttura e curricolo": "Struttura e curricolo",
+ "Teoria dell'istruzione": "Teoria dell'istruzione",
+ "Scoperta e scaffolding": "Scoperta e scaffolding"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_bruner_v2';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

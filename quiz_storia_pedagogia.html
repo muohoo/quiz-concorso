@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Storia della pedagogia da Comenio a oggi</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Storia della pedagogia da Comenio a oggi</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Comenio",
+  "q": "Che cosa indica il termine pansofia nel pensiero di Comenio?",
+  "opts": [
+   "Un sapere universale e unitario, che ha un'unica radice in Dio",
+   "Un metodo per imparare più lingue straniere nello stesso momento",
+   "Una scuola che accompagna la persona per l'intero corso della vita",
+   "Un'educazione riservata ai figli dei principi e dei magistrati"
+  ],
+  "exp": "Per Comenio natura, mente e Scritture vengono dallo stesso creatore: il sapere è unitario e si può insegnare con un metodo unico. La lingua è la panglossia, la scuola per la vita la panscolia."
+ },
+ {
+  "tag": "Comenio",
+  "q": "Quale formula riassume l'ideale educativo della Didactica magna?",
+  "opts": [
+   "Omnia omnibus omnino",
+   "Sapere aude",
+   "Ora et labora",
+   "Mens sana in corpore sano"
+  ],
+  "exp": "Insegnare tutto (omnia) a tutti (omnibus) in modo completo (omnino). Sapere aude è il motto dell'Illuminismo secondo Kant."
+ },
+ {
+  "tag": "Comenio",
+  "q": "Perché l'Orbis sensualium pictus (1658) è considerato un'opera innovativa?",
+  "opts": [
+   "È il primo libro illustrato pensato per i bambini a scuola",
+   "È il primo trattato sulla formazione degli insegnanti di lingua",
+   "È la prima raccolta di leggi scolastiche di uno Stato europeo",
+   "È il primo manuale di logica scritto in lingua volgare boema"
+  ],
+  "exp": "Parole e immagini insieme: il bambino impara partendo dai sensi. Viene chiamato il primo sussidiario."
+ },
+ {
+  "tag": "Comenio",
+  "q": "Come divide Comenio il percorso scolastico nella Didactica magna?",
+  "opts": [
+   "Quattro scuole di sei anni, una per ogni età",
+   "Tre cicli di otto anni, separati per ceto sociale",
+   "Due gradi, uno popolare e uno per le classi colte",
+   "Cinque gradi, dal primario all'università"
+  ],
+  "exp": "Scuola materna, scuola volgare, scuola latina, accademia: quattro periodi di sei anni ciascuno. I cinque gradi sono il progetto di Condorcet."
+ },
+ {
+  "tag": "Comenio",
+  "q": "Con quale metodo Comenio fonda l'insegnamento delle cose?",
+  "opts": [
+   "Il metodo intuitivo, che parte dai sensi e dalle cose",
+   "Il metodo deduttivo, che parte dalle definizioni generali",
+   "Il metodo catechistico, a domande e risposte fissate prima",
+   "Il metodo dialettico, fondato sulla disputa fra tesi opposte"
+  ],
+  "exp": "Per Comenio la conoscenza comincia dai sensi: prima le cose, poi le parole. È l'origine della didattica moderna."
+ },
+ {
+  "tag": "Locke",
+  "q": "Che cosa sostiene Locke nei Pensieri sull'educazione (1693)?",
+  "opts": [
+   "La mente nasce come tabula rasa e l'abitudine forma il carattere",
+   "Le idee sono innate e l'educatore le richiama alla memoria",
+   "L'educazione morale va rinviata all'età adulta, dopo gli studi",
+   "Lo studio del latino deve precedere ogni altra materia scolastica"
+  ],
+  "exp": "Contro l'innatismo, la mente nasce vuota; l'educazione forma il gentiluomo con l'esercizio e l'abitudine, curando corpo, carattere e istruzione."
+ },
+ {
+  "tag": "Illuminismo",
+  "q": "Quale principio regge il progetto di istruzione pubblica di Condorcet?",
+  "opts": [
+   "Una scuola statale, gratuita e laica, organizzata in cinque gradi",
+   "Una scuola affidata alla Chiesa, con un ciclo unico di sei anni",
+   "Una scuola privata per le famiglie che possono pagarla",
+   "Una scuola militare per formare i cittadini della nuova repubblica"
+  ],
+  "exp": "Condorcet presenta il piano all'Assemblea nel 1792: universalità, gratuità, laicità e cinque gradi d'istruzione."
+ },
+ {
+  "tag": "Illuminismo",
+  "q": "Che cosa riconosce Vico alla mente infantile, prima di Rousseau?",
+  "opts": [
+   "Una natura propria, fatta di fantasia e linguaggio poetico",
+   "Una ragione già matura, da riempire di nozioni",
+   "Una mente identica a quella dell'adulto ma più lenta",
+   "Una spinta all'egoismo da correggere con il castigo e il premio"
+  ],
+  "exp": "Per Vico il bambino conosce con la fantasia e la memoria, come l'umanità nelle sue prime età: un'intuizione che anticipa la scoperta dell'infanzia."
+ },
+ {
+  "tag": "Rousseau",
+  "q": "Che cosa significa educazione negativa nell'Emilio?",
+  "opts": [
+   "Togliere gli ostacoli e lasciare che la natura del bambino si sviluppi",
+   "Correggere gli errori con punizioni proporzionate alla colpa commessa",
+   "Vietare al bambino il contatto con la natura e con gli animali selvatici",
+   "Insegnare prima quello che non si deve fare e poi il resto"
+  ],
+  "exp": "L'educatore non dà precetti né lezioni anticipate: protegge il bambino dalla società e prepara le esperienze, in modo che ogni scoperta sembri casuale."
+ },
+ {
+  "tag": "Rousseau",
+  "q": "Quale idea della pedagogia contemporanea viene da Rousseau?",
+  "opts": [
+   "Il bambino ha una natura sua e non è un adulto in miniatura",
+   "La scuola deve selezionare presto i più dotati",
+   "L'educazione morale si fonda sul timore del castigo",
+   "Lo Stato deve fissare un metodo unico per le scuole del regno"
+  ],
+  "exp": "La scoperta dell'infanzia come età con caratteri propri e la progressività dell'educazione sono le basi su cui nascerà l'attivismo."
+ },
+ {
+  "tag": "Rousseau",
+  "q": "Nel libro V dell'Emilio, a chi è dedicata l'educazione?",
+  "opts": [
+   "A Sofia, la futura moglie di Emilio",
+   "A Emilio nei primi due anni di vita",
+   "Al precettore, prima di iniziare il compito",
+   "Ai figli dei contadini del villaggio"
+  ],
+  "exp": "Sofia è educata per essere moglie e madre, dipendente dall'uomo: è la parte meno originale dell'opera."
+ },
+ {
+  "tag": "Rousseau",
+  "q": "Perché si parla di svolta puerocentrica a proposito di Rousseau?",
+  "opts": [
+   "Perché mette il bambino, con i suoi bisogni, al centro dell'educazione",
+   "Perché affida l'educazione dei bambini alle istituzioni dello Stato nazionale",
+   "Perché fonda il primo asilo per i figli delle famiglie povere",
+   "Perché inventa un materiale didattico strutturato per l'infanzia"
+  ],
+  "exp": "Il centro si sposta dall'adulto e dai contenuti al bambino: l'educando diventa protagonista."
+ },
+ {
+  "tag": "Pestalozzi",
+  "q": "Quali forze deve sviluppare insieme l'educazione per Pestalozzi?",
+  "opts": [
+   "Cuore, testa e mano",
+   "Memoria, volontà e intelletto",
+   "Corpo, anima e spirito",
+   "Ordine, linguaggio e movimento"
+  ],
+  "exp": "Sentimento morale, pensiero e abilità pratiche: un'educazione integrale in cui il cuore, la formazione morale, viene prima."
+ },
+ {
+  "tag": "Pestalozzi",
+  "q": "Quale figura è il modello del metodo di Pestalozzi in Leonardo e Geltrude?",
+  "opts": [
+   "La madre",
+   "Il parroco del villaggio",
+   "Il maestro di scuola",
+   "Il padre artigiano"
+  ],
+  "exp": "Geltrude, la madre, avvia il riscatto morale del villaggio: la famiglia è il primo luogo della formazione sociale e morale."
+ },
+ {
+  "tag": "Pestalozzi",
+  "q": "Quali sono i tre elementi che il metodo intuitivo di Pestalozzi fa cogliere al bambino?",
+  "opts": [
+   "Numero, forma e nome",
+   "Colore, peso e suono",
+   "Tempo, spazio e causa",
+   "Lettura, scrittura e canto"
+  ],
+  "exp": "Dal numero nasce l'aritmetica, dalla forma il disegno e la geometria, dal nome la lingua."
+ },
+ {
+  "tag": "Pestalozzi",
+  "q": "Quale soluzione adotta Pestalozzi a Stans, con molti orfani e pochi mezzi?",
+  "opts": [
+   "Il mutuo insegnamento, in cui i più capaci aiutano gli altri",
+   "La divisione dei ragazzi in classi omogenee per età",
+   "Il lavoro in fabbrica alternato a lezioni serali",
+   "L'affidamento dei ragazzi alle famiglie contadine del villaggio"
+  ],
+  "exp": "Nel 1798, nell'emergenza della guerra, gli allievi più dotati insegnano ai compagni."
+ },
+ {
+  "tag": "Pestalozzi",
+  "q": "Che cosa afferma il principio di vicinanza e lontananza del metodo elementare?",
+  "opts": [
+   "Si parte da ciò che è vicino e concreto per arrivare all'astratto",
+   "La scuola deve stare lontana dalla famiglia per educare",
+   "Il maestro alterna momenti di guida e momenti di distacco",
+   "Le materie lontane dalla vita vanno insegnate per ultime"
+  ],
+  "exp": "Gli altri due principi sono la necessità meccanica, cioè lo sviluppo naturale senza forzature, e l'organicità e continuità, senza salti."
+ },
+ {
+  "tag": "Fröbel",
+  "q": "Che cosa sono i doni di Fröbel?",
+  "opts": [
+   "Giochi strutturati proposti dal semplice al complesso",
+   "Premi dati ai bambini che rispettano le regole della classe",
+   "Libri illustrati che la madre legge ai figli prima di dormire",
+   "Attrezzi agricoli per l'orto della scuola"
+  ],
+  "exp": "La palla, poi sfera, cubo e cilindro, poi il cubo diviso in otto cubetti: dall'unità alla molteplicità."
+ },
+ {
+  "tag": "Fröbel",
+  "q": "Che cosa rappresenta il gioco per Fröbel?",
+  "opts": [
+   "Il lavoro del bambino e la forma più alta dello sviluppo infantile",
+   "Una pausa necessaria fra un'attività di studio e la successiva",
+   "Uno strumento per insegnare la disciplina e l'obbedienza",
+   "Un'attività da limitare perché distrae i bambini dalla preghiera e dallo studio"
+  ],
+  "exp": "Dio si esprime con la creazione, l'uomo con il lavoro, il bambino con il gioco: nel gioco il bambino esteriorizza la sua interiorità."
+ },
+ {
+  "tag": "Fröbel",
+  "q": "Perché la scuola di Fröbel si chiama Kindergarten?",
+  "opts": [
+   "Perché i bambini crescono come piante curate da una maestra giardiniera",
+   "Perché le lezioni si svolgono all'aperto nel giardino della parrocchia",
+   "Perché il primo istituto sorge accanto a un grande orto botanico",
+   "Perché i bambini imparano a coltivare la terra per mantenere la scuola"
+  ],
+  "exp": "La metafora delle piante dice che l'educazione segue una crescita spontanea; la maestra continua l'opera della madre."
+ },
+ {
+  "tag": "Herbart",
+  "q": "Su quali due scienze fonda Herbart la pedagogia?",
+  "opts": [
+   "Etica e psicologia",
+   "Logica e biologia",
+   "Teologia e diritto",
+   "Sociologia e storia"
+  ],
+  "exp": "L'etica indica il fine, la formazione morale; la psicologia indica i mezzi. L'etica per Herbart rientra nell'estetica, la scienza dei giudizi di valore."
+ },
+ {
+  "tag": "Herbart",
+  "q": "In che ordine si succedono i gradi formali della lezione secondo Herbart?",
+  "opts": [
+   "Chiarezza, associazione, sistema, metodo",
+   "Associazione, chiarezza, metodo e sistema",
+   "Metodo, sistema, chiarezza, associazione",
+   "Sistema, metodo, associazione, chiarezza"
+  ],
+  "exp": "Presentare l'argomento, collegarlo a ciò che l'allievo sa, ordinarlo, applicarlo: oggi diremmo obiettivi, prerequisiti, sintesi, competenze."
+ },
+ {
+  "tag": "Herbart",
+  "q": "Che cosa intende Herbart con istruzione educativa?",
+  "opts": [
+   "L'educazione morale passa attraverso l'istruzione",
+   "L'istruzione si separa dall'educazione del carattere",
+   "L'educazione si affida alle disposizioni naturali",
+   "L'istruzione riguarda i lavori manuali e pratici"
+  ],
+  "exp": "Il percorso va dal governo all'istruzione educativa all'autogoverno, e l'interesse deve essere multilaterale."
+ },
+ {
+  "tag": "Risorgimento",
+  "q": "Quale principio di metodo propone Rosmini?",
+  "opts": [
+   "La gradualità, dal noto all'ignoto",
+   "Il gioco libero come base dell'istruzione",
+   "Il lavoro manuale prima della lettura",
+   "L'autogoverno degli allievi in assemblea"
+  ],
+  "exp": "Un pensiero serve di materia a un altro pensiero: si procede per gradi. Il fine supremo dell'educazione è Dio."
+ },
+ {
+  "tag": "Risorgimento",
+  "q": "Come concilia Lambruschini autorità e libertà nell'educazione?",
+  "opts": [
+   "Con l'amore, che fa dell'educatore un cooperatore dell'educando",
+   "Con un regolamento scritto che fissa diritti e doveri di ognuno",
+   "Con l'alternanza di periodi di libertà e periodi di disciplina",
+   "Con l'affidamento del giudizio finale alle famiglie degli allievi"
+  ],
+  "exp": "L'allievo riconosce nella voce del maestro la propria legge interiore e obbedisce spontaneamente."
+ },
+ {
+  "tag": "Risorgimento",
+  "q": "A quale pedagogista si deve la prima rivista italiana di pedagogia, la Guida dell'educatore?",
+  "opts": [
+   "Raffaello Lambruschini",
+   "Antonio Rosmini",
+   "Ferrante Aporti",
+   "Aristide Gabelli"
+  ],
+  "exp": "Lambruschini, esponente del cattolicesimo liberale toscano, fondò anche la scuola di San Cerbone."
+ },
+ {
+  "tag": "Risorgimento",
+  "q": "Che cosa sostiene Mazzini sul rapporto fra educazione e nazione?",
+  "opts": [
+   "Senza educazione nazionale la nazione non esiste moralmente",
+   "La nazione nasce dall'esercito e dalla guerra prima che dalla scuola",
+   "L'educazione popolare va lasciata alla carità privata",
+   "La scuola deve restare estranea ai temi politici e nazionali"
+  ],
+  "exp": "L'unità d'Italia è possibile educando le masse a una coscienza civile: per Mazzini è una missione religiosa."
+ },
+ {
+  "tag": "Aporti",
+  "q": "Quale innovazione si deve a Ferrante Aporti?",
+  "opts": [
+   "Le prime scuole infantili, dal 1828 a Cremona",
+   "La prima scuola tecnica per operai specializzati",
+   "Il primo istituto per la formazione delle maestre",
+   "La prima scuola serale per adulti analfabeti"
+  ],
+  "exp": "Aporti trasforma le sale di custodia in scuole per bambini dai due anni e mezzo ai sei, con un percorso fisico, intellettuale e morale."
+ },
+ {
+  "tag": "Aporti",
+  "q": "Come procede il metodo dimostrativo negli asili di Aporti?",
+  "opts": [
+   "Presentazione, osservazione e denominazione dell'oggetto",
+   "Lettura, ripetizione a memoria e interrogazione individuale",
+   "Gioco libero, racconto della maestra e disegno spontaneo",
+   "Lavoro nell'orto, canto corale e preghiera comune"
+  ],
+  "exp": "L'oggetto si mostra, si osserva, si nomina; se manca, si usano tabelloni illustrati."
+ },
+ {
+  "tag": "Don Bosco",
+  "q": "Su quali tre pilastri si regge il sistema preventivo di don Bosco?",
+  "opts": [
+   "Ragione, religione e amorevolezza",
+   "Ordine, sorveglianza e castigo",
+   "Studio, preghiera e silenzio",
+   "Lavoro, disciplina e obbedienza"
+  ],
+  "exp": "L'educatore vive con i ragazzi e previene la trasgressione invece di punirla; l'amorevolezza è la parte portante."
+ },
+ {
+  "tag": "Don Bosco",
+  "q": "Che cosa offre l'oratorio di don Bosco ai giovani poveri della Torino industriale?",
+  "opts": [
+   "Formazione, studio, avviamento al lavoro e svago",
+   "Un sussidio economico per le famiglie operaie più povere",
+   "Un collegio riservato ai futuri sacerdoti",
+   "Un tribunale minorile gestito da religiosi e magistrati"
+  ],
+  "exp": "A Valdocco i ragazzi trovano istruzione, una regola di vita e un mestiere: buoni cristiani e onesti cittadini."
+ },
+ {
+  "tag": "Positivismo",
+  "q": "Quale compito assegna alla scuola la cultura positivista dell'Ottocento?",
+  "opts": [
+   "Essere il motore del progresso sociale con una cultura di base",
+   "Custodire la tradizione religiosa e trasmetterne le verità",
+   "Formare una ristretta classe dirigente con gli studi classici",
+   "Conservare l'ordine sociale e le differenze fra i ceti"
+  ],
+  "exp": "La borghesia chiede più cultura di base per formare il cittadino: nasce il problema della scolarizzazione di massa, e la pedagogia si ancora al fatto e al dato scientifico."
+ },
+ {
+  "tag": "Positivismo",
+  "q": "In quale ordine si succedono i tre stadi della legge di Comte?",
+  "opts": [
+   "Teologico, metafisico, positivo",
+   "Metafisico, teologico, positivo",
+   "Positivo, metafisico, teologico",
+   "Teologico, positivo, metafisico"
+  ],
+  "exp": "Prima le cause soprannaturali, poi i principi astratti, infine lo studio scientifico delle leggi dei fatti."
+ },
+ {
+  "tag": "Positivismo",
+  "q": "Quale idea anticipa Comte quando dice che la formazione continua dopo l'ingresso nel lavoro?",
+  "opts": [
+   "L'educazione permanente",
+   "L'istruzione programmata",
+   "L'apprendimento cooperativo",
+   "La scuola su misura"
+  ],
+  "exp": "Il percorso di Comte va dalla madre agli studi universitari, ma il rapporto con la cultura dura tutta la vita."
+ },
+ {
+  "tag": "Positivismo",
+  "q": "Che cosa è l'educazione per Durkheim?",
+  "opts": [
+   "La socializzazione della giovane generazione da parte di quella adulta",
+   "Lo sviluppo spontaneo di potenzialità già presenti nel singolo",
+   "La trasmissione di verità rivelate da parte della Chiesa",
+   "L'adattamento biologico dell'organismo all'ambiente fisico"
+  ],
+  "exp": "La società forma l'uomo e impone il proprio sistema educativo: per questo la pedagogia dipende dalla sociologia."
+ },
+ {
+  "tag": "Positivismo",
+  "q": "Con quale criterio Spencer ordina i saperi da insegnare?",
+  "opts": [
+   "La loro utilità per la conservazione della vita",
+   "La loro antichità nella tradizione culturale",
+   "La loro difficoltà per la mente del bambino",
+   "La loro importanza per la formazione religiosa"
+  ],
+  "exp": "Prima ciò che serve alla vita, come igiene e scienze, poi la cura dei figli e la vita sociale; per ultime lettere e arti."
+ },
+ {
+  "tag": "Positivismo",
+  "q": "Che cosa realizza Robert Owen a New Lanark?",
+  "opts": [
+   "Una scuola per i figli degli operai, con nido e scuola dell'infanzia",
+   "Una fabbrica gestita interamente dagli operai senza un padrone",
+   "Un collegio aristocratico per i figli degli industriali del cotone",
+   "Una scuola di mutuo insegnamento per gli adulti analfabeti della valle"
+  ],
+  "exp": "Owen parte dall'idea che l'ambiente forma il carattere: un imprenditore illuminato cura anche la crescita culturale dei lavoratori e dei loro figli."
+ },
+ {
+  "tag": "Ardigò e Gabelli",
+  "q": "Come definisce Ardigò l'educazione?",
+  "opts": [
+   "Formazione di abitudini sane, utili a sé e alla società",
+   "Risveglio delle idee innate presenti nell'anima",
+   "Libera espressione della creatività del fanciullo",
+   "Preparazione alla salvezza oltre la vita terrena"
+  ],
+  "exp": "La pedagogia è scienza dell'educazione; l'abitudine si forma con l'esercizio. È un'idea che anticipa il comportamentismo."
+ },
+ {
+  "tag": "Ardigò e Gabelli",
+  "q": "Che cosa vuol dire il metodo intuitivo per Ardigò?",
+  "opts": [
+   "Insegnare facendo vedere, con le cose più che con le parole",
+   "Affidarsi alle intuizioni del maestro senza programmi",
+   "Far indovinare le risposte prima della spiegazione",
+   "Partire dalle regole generali per arrivare ai casi"
+  ],
+  "exp": "Intueri significa vedere: si va dal semplice al complesso e dal noto all'ignoto, tornando spesso su ciò che si è spiegato."
+ },
+ {
+  "tag": "Ardigò e Gabelli",
+  "q": "Quale principio didattico caratterizza Aristide Gabelli?",
+  "opts": [
+   "Conta come si insegna più di che cosa si insegna",
+   "Conta la quantità di nozioni apprese per ogni materia",
+   "Conta l'esempio morale del maestro più del metodo",
+   "Conta la disciplina della classe più del programma"
+  ],
+  "exp": "Il metodo forma la mente più dei contenuti: la scuola deve formare teste e uomini con spirito critico."
+ },
+ {
+  "tag": "Ardigò e Gabelli",
+  "q": "Quale divario deve colmare la scuola secondo Gabelli?",
+  "opts": [
+   "Quello tra paese legale e paese reale",
+   "Quello tra Nord industriale e Sud agricolo",
+   "Quello tra cultura laica e cultura religiosa",
+   "Quello tra scuola pubblica e scuola privata"
+  ],
+  "exp": "L'Italia unita ha istituzioni moderne ma costumi e cultura arretrati: la scuola deve avvicinarli."
+ },
+ {
+  "tag": "Scuole nuove",
+  "q": "Quale concetto unisce le diverse esperienze delle scuole nuove?",
+  "opts": [
+   "Il puerocentrismo: il bambino e i suoi bisogni al centro",
+   "Il magistrocentrismo: il maestro come unica guida",
+   "Il nozionismo: un programma comune di contenuti fissi",
+   "Il selezionismo: la scuola sceglie i più capaci"
+  ],
+  "exp": "L'attivismo vede l'educazione come un processo dinamico di formazione della personalità, non come trasmissione di un sapere statico."
+ },
+ {
+  "tag": "Scuole nuove",
+  "q": "Dove e quando nasce la prima New School di Cecil Reddie?",
+  "opts": [
+   "Ad Abbotsholme, nel 1889",
+   "A Ginevra, nel 1912",
+   "A Summerhill, nel 1921",
+   "A Jena, nel 1924"
+  ],
+  "exp": "Era un convitto per le classi alte, con cultura umanistica e scientifica e una didattica antinozionistica."
+ },
+ {
+  "tag": "Scuole nuove",
+  "q": "Quale ruolo ha Adolphe Ferrière nel movimento delle scuole nuove?",
+  "opts": [
+   "Ne sistematizza i principi e contribuisce a fondare la Lega del 1921",
+   "Fonda la prima scuola nuova in Inghilterra, per i figli delle classi alte",
+   "Scrive i programmi della scuola elementare italiana del 1923",
+   "Dirige la colonia di lavoro sovietica per giovani emarginati"
+  ],
+  "exp": "Al congresso di Calais del 1921 nasce la Lega internazionale per l'educazione nuova: Ferrière ne raccoglie i principi della scuola attiva."
+ },
+ {
+  "tag": "Scuole nuove",
+  "q": "In quali tre tempi si articola la lezione attiva secondo Ferrière?",
+  "opts": [
+   "Raccolta dei documenti, classificazione, elaborazione",
+   "Spiegazione del maestro, esercizio guidato, interrogazione",
+   "Osservazione, formulazione di ipotesi, esperimento",
+   "Lettura del manuale, riassunto, verifica scritta"
+  ],
+  "exp": "Gli alunni cercano materiali, li ordinano in schede e li discutono in gruppo."
+ },
+ {
+  "tag": "Scuole nuove",
+  "q": "Quale valore attribuisce Kerschensteiner al lavoro svolto a scuola?",
+  "opts": [
+   "Pratico ed etico: insegna a collaborare e integra nella comunità",
+   "Economico: la scuola si mantiene con i prodotti degli allievi",
+   "Correttivo: il lavoro serve a punire gli allievi indisciplinati",
+   "Ricreativo: il lavoro riposa la mente dopo lo studio dei libri"
+  ],
+  "exp": "Nella scuola del lavoro, con forme di autogoverno degli studenti, il lavoro produttivo forma il senso etico, l'autocontrollo e la collaborazione."
+ },
+ {
+  "tag": "Scuole nuove",
+  "q": "Quali leggi fondano l'educazione funzionale di Claparède?",
+  "opts": [
+   "La legge del bisogno e quella dell'interesse",
+   "La legge dell'effetto e quella dell'esercizio",
+   "La legge della forma e quella della chiusura",
+   "La legge dei tre stadi e quella del progresso"
+  ],
+  "exp": "Ogni bisogno provoca reazioni per soddisfarlo e ogni comportamento è mosso da un interesse: l'educazione parte da questi elementi spontanei."
+ },
+ {
+  "tag": "Scuole nuove",
+  "q": "Che cosa prevede la scuola su misura di Claparède?",
+  "opts": [
+   "Classi mobili, un programma minimo comune e materie a scelta",
+   "Classi separate per sesso e un programma uguale per ognuno",
+   "Lezioni individuali a casa con un precettore privato",
+   "Un esame d'ingresso che divide gli alunni per merito"
+  ],
+  "exp": "La scuola si adatta alle differenze individuali: classi parallele o mobili, opzioni, individualizzazione del metodo."
+ },
+ {
+  "tag": "Decroly",
+  "q": "Da quali bisogni fondamentali del bambino partono i centri d'interesse di Decroly?",
+  "opts": [
+   "Nutrirsi, ripararsi, difendersi, agire con gli altri",
+   "Giocare, disegnare, cantare e ascoltare le fiabe",
+   "Leggere, scrivere, contare e imparare a memoria",
+   "Obbedire, pregare, lavorare e risparmiare il denaro"
+  ],
+  "exp": "Da ogni bisogno nasce un interesse: dal nutrirsi il cibo, dal ripararsi la casa. Il centro d'interesse raccoglie le nozioni di un periodo, non per materie."
+ },
+ {
+  "tag": "Decroly",
+  "q": "Su quale caratteristica della percezione infantile si basa il metodo globale di Decroly?",
+  "opts": [
+   "Il bambino coglie prima l'insieme e poi le singole parti",
+   "Il bambino coglie prima le singole parti e poi l'insieme",
+   "Il bambino percepisce i suoni prima e meglio delle immagini",
+   "Il bambino ricorda meglio le regole degli esempi"
+  ],
+  "exp": "La percezione infantile è globale e sincretica: nella lettura si parte da frasi e parole significative, poi si arriva a sillabe e lettere."
+ },
+ {
+  "tag": "Decroly",
+  "q": "Come si chiama la scuola fondata da Decroly a Bruxelles nel 1907?",
+  "opts": [
+   "Scuola dell'Ermitage",
+   "Casa dei Bambini",
+   "Scuola di Abbotsholme",
+   "Istituto Rousseau"
+  ],
+  "exp": "All'Ermitage Decroly usa con i bambini normali i metodi sperimentati con i bambini con disabilità."
+ },
+ {
+  "tag": "Montessori",
+  "q": "Quale medico francese Montessori riconosce come suo precursore nel metodo?",
+  "opts": [
+   "Édouard Séguin",
+   "Jean-Martin Charcot",
+   "Alfred Binet",
+   "Philippe Pinel"
+  ],
+  "exp": "Séguin aveva lavorato con i bambini con ritardo mentale; Itard aveva cercato di educare il ragazzo selvaggio dell'Aveyron."
+ },
+ {
+  "tag": "Montessori",
+  "q": "Che cosa indica Montessori con mente assorbente?",
+  "opts": [
+   "Il bambino fino a 3 anni assorbe l'ambiente in modo inconscio",
+   "L'adulto trattiene a lungo le nozioni apprese da bambino a scuola",
+   "Il bambino imita il comportamento dei coetanei più grandi",
+   "Il bambino ripete le parole che sente senza capirne il senso"
+  ],
+  "exp": "Il linguaggio è l'esempio più chiaro. Dai 3 ai 6 anni alla mente assorbente si affianca la mente cosciente."
+ },
+ {
+  "tag": "Montessori",
+  "q": "Quale ruolo ha la maestra nella Casa dei Bambini?",
+  "opts": [
+   "Direttrice: osserva, prepara l'ambiente e guida le attività",
+   "Istruttrice: spiega alla classe, assegna esercizi e interroga",
+   "Custode: sorveglia i bambini senza intervenire nelle attività",
+   "Animatrice: propone giochi di gruppo ogni giorno"
+  ],
+  "exp": "La vera educazione è autoeducazione: maestra e scuola sono mezzi al servizio dell'energia del bambino."
+ },
+ {
+  "tag": "Montessori",
+  "q": "Che funzione ha il materiale strutturato montessoriano?",
+  "opts": [
+   "Isola un senso o una qualità alla volta, con un metodo analitico",
+   "Raccoglie gli oggetti che i bambini portano ogni giorno da casa",
+   "Illustra con figure e tavole le lezioni della maestra",
+   "Premia i bambini che finiscono per primi il lavoro"
+  ],
+  "exp": "Incastri, blocchi, campanelli, superfici ruvide e lisce: il metodo è analitico e il materiale è progettato in modo scientifico."
+ },
+ {
+  "tag": "Montessori",
+  "q": "Quale di questi è un periodo sensitivo descritto da Montessori?",
+  "opts": [
+   "La sensibilità all'ordine",
+   "La sensibilità al denaro",
+   "La sensibilità alla competizione",
+   "La sensibilità al castigo"
+  ],
+  "exp": "Gli altri periodi sensitivi sono il linguaggio, il movimento e l'amore per l'ambiente."
+ },
+ {
+  "tag": "Agazzi",
+  "q": "Che cosa sono le cianfrusaglie senza brevetto delle sorelle Agazzi?",
+  "opts": [
+   "Oggetti comuni raccolti dai bambini e usati per imparare",
+   "Giocattoli costruiti dalle maestre secondo un progetto",
+   "Strumenti scientifici per misurare lo sviluppo infantile",
+   "Premi in denaro per le famiglie che mandano i figli all'asilo"
+  ],
+  "exp": "Bottoni, tappi, rocchetti, foglie: finiscono nel museo didattico e nascono dalla vita quotidiana, non da un progetto astratto."
+ },
+ {
+  "tag": "Agazzi",
+  "q": "Quale idea guida la scuola materna delle Agazzi a Mompiano?",
+  "opts": [
+   "La scuola come una grande famiglia ordinata e serena",
+   "La scuola come laboratorio scientifico di osservazione",
+   "La scuola come comunità autogovernata dagli alunni",
+   "La scuola come anticamera della scuola elementare"
+  ],
+  "exp": "I bambini apparecchiano, riordinano, curano l'orto; i contrassegni aiutano ognuno a riconoscere le proprie cose."
+ },
+ {
+  "tag": "Agazzi",
+  "q": "Chi è il maestro delle sorelle Agazzi, primo esponente dell'attivismo italiano?",
+  "opts": [
+   "Pietro Pasquali",
+   "Ferrante Aporti",
+   "Ernesto Codignola",
+   "Aristide Gabelli"
+  ],
+  "exp": "Pasquali riforma gli asili italiani in senso fröbeliano."
+ },
+ {
+  "tag": "Freinet e Cousinet",
+  "q": "Quale tecnica di Freinet mette in contatto classi lontane?",
+  "opts": [
+   "La corrispondenza interscolastica",
+   "Il calcolo vivente",
+   "Lo schedario autocorrettivo",
+   "Il giornale di classe"
+  ],
+  "exp": "Le classi si scambiano lettere e giornali; le altre tecniche sono la tipografia, i testi liberi, il calcolo vivente e lo schedario."
+ },
+ {
+  "tag": "Freinet e Cousinet",
+  "q": "A chi si rivolge la pedagogia popolare di Freinet?",
+  "opts": [
+   "Alle classi subalterne, con una scuola cooperativa",
+   "Alle élite, con una scuola-convitto in campagna",
+   "Ai futuri insegnanti, con un istituto di ricerca",
+   "Agli adulti analfabeti, con corsi serali"
+  ],
+  "exp": "Freinet, maestro in un villaggio della Provenza, vuole una scuola comunitaria per il popolo, con laboratori manuali e intellettuali."
+ },
+ {
+  "tag": "Freinet e Cousinet",
+  "q": "Che cosa produce la tipografia scolastica di Freinet?",
+  "opts": [
+   "Il giornale di classe con i testi liberi degli alunni",
+   "I libri di testo ufficiali stampati per le scuole del distretto",
+   "Le pagelle e i registri delle valutazioni trimestrali",
+   "I manifesti per le feste e le cerimonie della scuola"
+  ],
+  "exp": "Il giornale, o libro di vita, unisce apprendimento, lavoro manuale e creatività."
+ },
+ {
+  "tag": "Freinet e Cousinet",
+  "q": "Come si formano i gruppi nel metodo di Roger Cousinet?",
+  "opts": [
+   "Liberamente, per simpatia fra gli alunni",
+   "Per livello, in base ai voti del trimestre",
+   "Per età, secondo l'ordine del registro",
+   "Per sorteggio, all'inizio della lezione"
+  ],
+  "exp": "Nel lavoro libero per gruppi (1925) l'insegnante è un collaboratore, non un'autorità onnisciente."
+ },
+ {
+  "tag": "Freinet e Cousinet",
+  "q": "Quali due limiti della scuola tradizionale vuole superare Cousinet?",
+  "opts": [
+   "Impedisce l'individualizzazione e ostacola la socialità",
+   "Trascura le lingue straniere moderne e le scienze naturali",
+   "Costa troppo alle famiglie e dura troppi anni di studio",
+   "Separa i sessi e non insegna un mestiere ai ragazzi"
+  ],
+  "exp": "Il gruppo risolve entrambi i problemi: rispetta i ritmi individuali e sviluppa la cooperazione."
+ },
+ {
+  "tag": "Neill e Makarenko",
+  "q": "Che cosa caratterizza la comunità di Summerhill di Neill?",
+  "opts": [
+   "Educazione non direttiva, frequenza libera, assemblea della scuola",
+   "Disciplina militare, divisa e addestramento fisico quotidiano all'aperto",
+   "Collettivo di lavoro produttivo al servizio dello Stato",
+   "Convitto religioso con preghiera e studio dei classici"
+  ],
+  "exp": "Neill fonda Summerhill nel 1921: laboratori, autodisciplina e autogoverno."
+ },
+ {
+  "tag": "Neill e Makarenko",
+  "q": "Quali sono i due cardini della pedagogia di Makarenko?",
+  "opts": [
+   "Il collettivo e il lavoro",
+   "Il gioco e la libertà",
+   "La famiglia e la religione",
+   "L'interesse e il bisogno"
+  ],
+  "exp": "Nel Poema pedagogico si educa il collettivo, non il singolo, con il lavoro produttivo, per formare l'uomo nuovo socialista."
+ },
+ {
+  "tag": "Dewey",
+  "q": "Che cosa significa che per Dewey la scuola è una società embrionale?",
+  "opts": [
+   "La scuola è una comunità in cui si vive la democrazia",
+   "La scuola prepara alla vita che comincia dopo il diploma",
+   "La scuola riproduce la gerarchia della società adulta",
+   "La scuola accoglie i bambini prima dei sei anni"
+  ],
+  "exp": "La scuola non prepara alla vita: è vita. Per Dewey la democrazia è prima di tutto una forma di vita associata."
+ },
+ {
+  "tag": "Dewey",
+  "q": "Che cosa avviene nella rivoluzione copernicana dell'educazione di cui parla Dewey?",
+  "opts": [
+   "Il centro si sposta dal maestro e dal programma al bambino",
+   "Il centro si sposta dalla famiglia alla scuola statale",
+   "Il centro si sposta dalle discipline umanistiche alle scienze",
+   "Il centro si sposta dal singolo alunno alla classe"
+  ],
+  "exp": "Come il Sole per Copernico, il bambino diventa il centro attorno a cui si organizza l'educazione."
+ },
+ {
+  "tag": "Dewey",
+  "q": "Con quale fase si chiude il processo dell'indagine descritto da Dewey?",
+  "opts": [
+   "Il controllo, che verifica l'ipotesi con l'azione",
+   "La suggestione, che fa affiorare le soluzioni",
+   "L'intellettualizzazione, che definisce il problema",
+   "Il ragionamento, che sviluppa l'idea guida"
+  ],
+  "exp": "Le fasi sono suggestione, intellettualizzazione, ipotesi, ragionamento e controllo: l'azione verifica l'ipotesi e ristabilisce l'equilibrio con l'ambiente."
+ },
+ {
+  "tag": "Dewey",
+  "q": "Quale opera di Dewey, del 1899, nasce dall'esperienza della scuola-laboratorio di Chicago?",
+  "opts": [
+   "Scuola e società",
+   "Democrazia e educazione",
+   "Esperienza e educazione",
+   "Come pensiamo"
+  ],
+  "exp": "In Scuola e società Dewey disegna la scuola attiva in una società democratica e la lega al progresso sociale."
+ },
+ {
+  "tag": "Dewey",
+  "q": "Quali due principi rendono educativa un'esperienza in Esperienza e educazione (1938)?",
+  "opts": [
+   "Continuità e interazione",
+   "Ordine e sorveglianza",
+   "Imitazione e rinforzo",
+   "Libertà e spontaneità"
+  ],
+  "exp": "Ogni esperienza si lega alle precedenti e alle future, e nasce dall'incontro fra fattori esterni e bisogni interni di chi impara."
+ },
+ {
+  "tag": "Dewey",
+  "q": "Come si chiama la corrente filosofica a cui appartiene Dewey?",
+  "opts": [
+   "Pragmatismo",
+   "Neotomismo",
+   "Attualismo",
+   "Problematicismo"
+  ],
+  "exp": "Le idee sono strumenti per risolvere problemi; con James Angell, Dewey è anche fra i fondatori del funzionalismo di Chicago."
+ },
+ {
+  "tag": "Allievi di Dewey",
+  "q": "In quali fasi si articola un progetto secondo Kilpatrick?",
+  "opts": [
+   "Ideazione, pianificazione, esecuzione, valutazione",
+   "Osservazione, associazione, espressione, verifica",
+   "Chiarezza, associazione, sistema, metodo",
+   "Raccolta, classificazione, elaborazione, sintesi"
+  ],
+  "exp": "Il metodo dei progetti (1918) scompone il curricolo in attività scelte e realizzate dagli studenti."
+ },
+ {
+  "tag": "Allievi di Dewey",
+  "q": "Che cosa caratterizza il piano Dalton di Helen Parkhurst?",
+  "opts": [
+   "Un contratto mensile fra allievo e docente e laboratori per materia",
+   "Classi omogenee per età e una lezione frontale per ogni singola materia",
+   "Centri d'interesse scelti dalla maestra per l'intero anno",
+   "Un collettivo di lavoro diviso in reparti con un capo"
+  ],
+  "exp": "L'allievo organizza il proprio lavoro nei laboratori, con verifiche formative frequenti."
+ },
+ {
+  "tag": "Allievi di Dewey",
+  "q": "Su che cosa punta il piano Winnetka di Washburne?",
+  "opts": [
+   "Materiali autocorrettivi e obiettivi tarati su ogni allievo",
+   "Lezioni collettive e un unico esame finale per l'intera classe",
+   "Lavoro produttivo in fabbrica alternato alla scuola",
+   "Studio dei classici e della filosofia fin dalla primaria"
+  ],
+  "exp": "I programmi si dividono in contenuti essenziali e attività creative, con test e recupero continui."
+ },
+ {
+  "tag": "Gentile",
+  "q": "Per l'attualismo di Gentile, dove esiste lo spirito?",
+  "opts": [
+   "Nell'atto del pensiero che pensa",
+   "Nella natura, prima del pensiero",
+   "Nei testi della tradizione classica",
+   "Nella materia che evolve nel tempo"
+  ],
+  "exp": "Lo spirito esiste solo nell'atto del pensiero: per questo pedagogia e filosofia coincidono."
+ },
+ {
+  "tag": "Gentile",
+  "q": "Che cosa intende Gentile con la formula il metodo è il maestro?",
+  "opts": [
+   "Non esistono regole didattiche date prima, conta la cultura del maestro",
+   "Il maestro deve applicare con rigore un metodo fissato dallo Stato",
+   "Il metodo migliore è quello che il maestro ha studiato all'università di magistero",
+   "Il maestro sceglie il metodo dopo un tirocinio con un collega esperto"
+  ],
+  "exp": "Da qui l'istituto magistrale senza tirocinio: chi sa, sa anche insegnare."
+ },
+ {
+  "tag": "Gentile",
+  "q": "Quale scuola superiore della riforma Gentile apre l'accesso a ogni facoltà universitaria?",
+  "opts": [
+   "Il liceo classico",
+   "Il liceo scientifico",
+   "L'istituto magistrale",
+   "L'istituto tecnico"
+  ],
+  "exp": "La riforma del 1923 è elitaria: il liceo scientifico apre le facoltà scientifiche, l'avviamento professionale non apre altre scuole."
+ },
+ {
+  "tag": "Gentile",
+  "q": "Da quale rivista Croce e Gentile combattono il Positivismo all'inizio del Novecento?",
+  "opts": [
+   "La Critica",
+   "Il Politecnico",
+   "Il Caffè",
+   "Il Conciliatore"
+  ],
+  "exp": "Il neoidealismo diventa la corrente dominante; le figure principali della pedagogia neoidealista sono Gentile, Lombardo Radice e Codignola."
+ },
+ {
+  "tag": "Lombardo Radice",
+  "q": "Su quali attività insiste la scuola elementare di Lombardo Radice?",
+  "opts": [
+   "La spontanea espressione: scrittura, poesia e libero disegno",
+   "La memorizzazione di regole grammaticali e di tabelline a voce alta",
+   "Il calcolo mentale e la geometria come base di tutto",
+   "Le lingue straniere studiate fin dalla prima classe"
+  ],
+  "exp": "Il bambino è scienziato e poeta: diario, giornalino, disegno e canto popolare; il dialetto è la lingua di partenza."
+ },
+ {
+  "tag": "Lombardo Radice",
+  "q": "Che cosa scrive Lombardo Radice per la riforma del 1923?",
+  "opts": [
+   "I programmi della scuola elementare",
+   "Il regolamento dell'esame di Stato",
+   "I programmi del liceo classico",
+   "Lo statuto dell'Opera nazionale Balilla"
+  ],
+  "exp": "Collabora con Gentile ma rompe con il fascismo dopo il delitto Matteotti del 1924."
+ },
+ {
+  "tag": "Lombardo Radice",
+  "q": "Da quale lingua parte l'insegnamento dell'italiano per Lombardo Radice?",
+  "opts": [
+   "Dal dialetto del bambino",
+   "Dal latino delle preghiere",
+   "Dalla lingua dei classici",
+   "Dalla grammatica normativa"
+  ],
+  "exp": "Lombardo Radice rispetta il dialetto come lingua di partenza; valorizza il diario, il giornalino di classe e il libero disegno."
+ },
+ {
+  "tag": "Maritain e Milani",
+  "q": "Quale tipo di umanesimo propone Maritain?",
+  "opts": [
+   "Un umanesimo integrale, teocentrico, che valorizza tutta la persona",
+   "Un umanesimo tecnico, centrato sull'homo faber e sul lavoro produttivo",
+   "Un umanesimo laico, fondato sulla sola ragione scientifica",
+   "Un umanesimo classico, fondato sullo studio del greco e del latino"
+  ],
+  "exp": "A un umanesimo integrale corrisponde un'educazione integrale, fondata su libertà e responsabilità."
+ },
+ {
+  "tag": "Maritain e Milani",
+  "q": "Quale opera di Maritain, del 1943, critica le pedagogie che perdono di vista i fini dell'educazione?",
+  "opts": [
+   "L'educazione al bivio",
+   "La scuola su misura",
+   "Educazione e democrazia",
+   "La pedagogia della speranza"
+  ],
+  "exp": "Per Maritain la pedagogia ha bisogno della filosofia per indicare i fini, non solo i mezzi."
+ },
+ {
+  "tag": "Maritain e Milani",
+  "q": "Come distingue Maritain l'individuo dalla persona?",
+  "opts": [
+   "L'individuo sottostà alle leggi naturali, la persona le trascende",
+   "L'individuo è un adulto, la persona è un essere ancora in formazione",
+   "L'individuo è cittadino, la persona è membro della Chiesa",
+   "L'individuo ragiona, la persona prova emozioni e sentimenti"
+  ],
+  "exp": "La persona è valore in sé, unità di anima e corpo, e trascende la natura e lo Stato."
+ },
+ {
+  "tag": "Maritain e Milani",
+  "q": "Da quale fatto nasce la Lettera a una professoressa (1967)?",
+  "opts": [
+   "La bocciatura di alcuni allievi di Barbiana agli esami",
+   "La chiusura della scuola di Barbiana decisa dalla Curia",
+   "Il trasferimento di don Milani da San Donato a Barbiana",
+   "La riforma della scuola media unica approvata nel 1962"
+  ],
+  "exp": "I ragazzi denunciano una scuola classista che boccia i poveri: è come un ospedale che cura i sani e respinge i malati."
+ },
+ {
+  "tag": "Maritain e Milani",
+  "q": "Quale idea esprime la frase di Barbiana sulle parti uguali fra disuguali?",
+  "opts": [
+   "Trattare allo stesso modo chi parte svantaggiato è un'ingiustizia",
+   "Dare a ognuno lo stesso voto garantisce la giustizia in classe",
+   "La scuola deve dividere gli alunni per livello di partenza",
+   "Il merito individuale va premiato con borse di studio"
+  ],
+  "exp": "È la radice dell'idea di equità che oggi regge personalizzazione e inclusione."
+ },
+ {
+  "tag": "Maritain e Milani",
+  "q": "Su che cosa punta la didattica di Barbiana?",
+  "opts": [
+   "La padronanza della lingua, con la scrittura collettiva",
+   "Il lavoro nei campi, con il calcolo legato al raccolto stagionale",
+   "Lo studio del catechismo, con la preghiera quotidiana",
+   "Lo sport di squadra, con gare tra le parrocchie"
+  ],
+  "exp": "La lingua colta è lo strumento con cui la scuola seleziona: i poveri devono possederla per stare alla pari."
+ },
+ {
+  "tag": "Rogers e Freire",
+  "q": "Quali condizioni facilitano l'apprendimento secondo Carl Rogers?",
+  "opts": [
+   "Autenticità, considerazione positiva e comprensione empatica",
+   "Disciplina, ripetizione e controllo frequente del lavoro",
+   "Premi, punizioni e rinforzi proporzionati al risultato raggiunto",
+   "Competizione, selezione e valutazione con voti numerici"
+  ],
+  "exp": "L'insegnante è un facilitatore: nulla può essere insegnato, ma solo appreso in modo autonomo."
+ },
+ {
+  "tag": "Rogers e Freire",
+  "q": "Che cosa critica Freire con il nome di educazione bancaria?",
+  "opts": [
+   "Un'educazione che deposita nozioni in studenti passivi",
+   "Un'educazione che insegna a gestire il denaro e il risparmio",
+   "Un'educazione pagata dalle famiglie più ricche del paese",
+   "Un'educazione che premia gli studenti con buoni economici"
+  ],
+  "exp": "Nell'educazione depositaria l'educatore sa e gli educandi no: così si riproduce il rapporto fra oppressore e oppresso."
+ },
+ {
+  "tag": "Rogers e Freire",
+  "q": "Quale alternativa propone Freire all'educazione depositaria?",
+  "opts": [
+   "Un'educazione problematizzante fondata sul dialogo",
+   "Un'educazione programmata con macchine per insegnare",
+   "Un'educazione fondata sulla lezione e sul manuale",
+   "Un'educazione affidata ai migliori allievi della classe"
+  ],
+  "exp": "Educatore ed educando imparano insieme; il metodo è la coscientizzazione, che porta a trasformare la propria condizione."
+ },
+ {
+  "tag": "Rogers e Freire",
+  "q": "Con chi lavora Freire per alfabetizzare nel Nordest del Brasile?",
+  "opts": [
+   "Con i contadini e i braccianti analfabeti",
+   "Con gli studenti universitari delle città",
+   "Con i figli dei funzionari dello Stato",
+   "Con gli operai specializzati delle fabbriche"
+  ],
+  "exp": "Nel 1963 trecento braccianti imparano a leggere e scrivere in 45 giorni; dopo il colpo di stato Freire va in esilio."
+ },
+ {
+  "tag": "Illich e Novecento",
+  "q": "Che cosa propone Illich al posto della scuola istituzionale?",
+  "opts": [
+   "Reti di apprendimento aperte e scambi di competenze",
+   "Scuole private finanziate dalle imprese e dalle banche locali",
+   "Una scuola statale più lunga e più selettiva",
+   "Corsi a distanza gestiti da un ente centrale"
+  ],
+  "exp": "In Descolarizzare la società (1971) la scuola produce passività e confonde l'apprendere con il titolo."
+ },
+ {
+  "tag": "Illich e Novecento",
+  "q": "Che cosa vuol dire Bourdieu quando parla di riproduzione nella scuola?",
+  "opts": [
+   "La scuola premia il capitale culturale delle famiglie colte e conserva le gerarchie",
+   "La scuola copia i programmi di altri paesi senza adattarli al contesto",
+   "La scuola ripete ogni anno gli stessi contenuti per consolidarli nella memoria degli allievi",
+   "La scuola forma gli insegnanti che poi insegneranno nelle sue classi"
+  ],
+  "exp": "La violenza simbolica fa sembrare legittima una disuguaglianza arbitraria: la scuola seleziona la classe sociale, non il merito."
+ },
+ {
+  "tag": "Illich e Novecento",
+  "q": "Chi guida le scuole per l'infanzia di Reggio Emilia, note per i cento linguaggi?",
+  "opts": [
+   "Loris Malaguzzi",
+   "Bruno Ciari",
+   "Mario Lodi",
+   "Giuseppe Tamagnini"
+  ],
+  "exp": "Le scuole nascono nel 1945 dall'iniziativa dei cittadini; il bambino è protagonista e si esprime in molti linguaggi."
+ },
+ {
+  "tag": "Illich e Novecento",
+  "q": "A quale pedagogia si ispira Bruno Ciari, protagonista del Movimento di Cooperazione Educativa?",
+  "opts": [
+   "A quella di Célestin Freinet",
+   "A quella di Maria Montessori",
+   "A quella di Giovanni Gentile",
+   "A quella di Jacques Maritain"
+  ],
+  "exp": "L'MCE nasce a Fano nel 1951 con Tamagnini e porta in Italia le tecniche Freinet; Ciari vuole una scuola a tempo pieno aperta al territorio."
+ },
+ {
+  "tag": "Illich e Novecento",
+  "q": "Perché Mialaret parla di scienze dell'educazione al plurale?",
+  "opts": [
+   "Perché l'educazione si studia con molte discipline, ognuna da un lato",
+   "Perché ogni paese ha una propria pedagogia nazionale e una sua tradizione",
+   "Perché la pedagogia si divide in una parte teorica e in una parte pratica",
+   "Perché ogni grado di scuola ha una sua scienza dell'educazione"
+  ],
+  "exp": "Psicologia, didattiche, filosofia e storia dell'educazione, sociologia scolastica concorrono insieme allo studio dei fatti educativi."
+ },
+ {
+  "tag": "Illich e Novecento",
+  "q": "Che cosa intende Bertin con problematicismo pedagogico?",
+  "opts": [
+   "Nessun sapere è definitivo e l'educazione forma una ragione critica",
+   "Ogni problema educativo ha una soluzione tecnica già pronta",
+   "L'educazione deve evitare i problemi per proteggere il bambino",
+   "I problemi di disciplina vanno risolti con regole fisse"
+  ],
+  "exp": "In Educare alla ragione (1968) Bertin chiede di formare un uomo razionale, critico e impegnato."
+ },
+ {
+  "tag": "Morin",
+  "q": "Che cosa intende Morin con testa ben fatta?",
+  "opts": [
+   "Una mente capace di porre i problemi e collegare i saperi",
+   "Una mente che ha accumulato molte nozioni ordinate per materia",
+   "Una mente specializzata in un unico campo del sapere",
+   "Una mente allenata a memorizzare testi in poco tempo"
+  ],
+  "exp": "Riprende Montaigne: meglio una testa ben fatta che una testa ben piena. Critica il sapere frammentato in discipline separate."
+ },
+ {
+  "tag": "Morin",
+  "q": "Quale di questi è uno dei sette saperi necessari all'educazione del futuro?",
+  "opts": [
+   "Affrontare le incertezze",
+   "Rispettare le gerarchie",
+   "Specializzarsi presto",
+   "Memorizzare i classici"
+  ],
+  "exp": "Gli altri sono gli errori della conoscenza, il sapere pertinente, la condizione umana, l'identità terrestre, la comprensione, l'etica del genere umano."
+ },
+ {
+  "tag": "Morin",
+  "q": "Per quale ente Morin scrive I sette saperi necessari all'educazione del futuro (1999)?",
+  "opts": [
+   "UNESCO",
+   "OCSE",
+   "Consiglio d'Europa",
+   "Banca mondiale"
+  ],
+  "exp": "L'opera nasce nel programma internazionale dell'educazione dell'UNESCO."
+ },
+ {
+  "tag": "Morin",
+  "q": "Come descrive Bauman la società contemporanea?",
+  "opts": [
+   "Una modernità liquida, incerta e senza legami stabili",
+   "Una società disciplinare fondata sulla sorveglianza",
+   "Una società di massa guidata dai grandi partiti politici",
+   "Una comunità organica unita dalla tradizione"
+  ],
+  "exp": "Il passaggio da produttori a consumatori genera incertezza; in Italia l'idea è ripresa da Cantelmi nella tecnoliquidità."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Comenio": "Seicento e Illuminismo",
+ "Locke": "Seicento e Illuminismo",
+ "Illuminismo": "Seicento e Illuminismo",
+ "Rousseau": "Rousseau",
+ "Pestalozzi": "Pestalozzi, Fröbel, Herbart",
+ "Fröbel": "Pestalozzi, Fröbel, Herbart",
+ "Herbart": "Pestalozzi, Fröbel, Herbart",
+ "Risorgimento": "Risorgimento",
+ "Aporti": "Risorgimento",
+ "Don Bosco": "Risorgimento",
+ "Positivismo": "Positivismo",
+ "Ardigò e Gabelli": "Positivismo",
+ "Scuole nuove": "Scuole nuove in Europa",
+ "Decroly": "Scuole nuove in Europa",
+ "Montessori": "Scuole nuove in Europa",
+ "Agazzi": "Scuole nuove in Europa",
+ "Freinet e Cousinet": "Scuole nuove in Europa",
+ "Neill e Makarenko": "Scuole nuove in Europa",
+ "Dewey": "Dewey e l'attivismo americano",
+ "Allievi di Dewey": "Dewey e l'attivismo americano",
+ "Gentile": "Neoidealismo",
+ "Lombardo Radice": "Neoidealismo",
+ "Maritain e Milani": "Personalismo e don Milani",
+ "Rogers e Freire": "Secondo Novecento",
+ "Illich e Novecento": "Secondo Novecento",
+ "Morin": "Secondo Novecento"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_storia_pedagogia_v1';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>

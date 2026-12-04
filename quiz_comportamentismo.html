@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz - Comportamentismo e neocomportamentismo</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --card: #ffffff; --accent: #2d5a8e; --accent2: #1a3a5c;
+    --correct: #2d7a4f; --wrong: #9b2335; --neutral: #5a5a5a; --border: #d8d4cc;
+    --soft: #edf2f8; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: var(--bg); color: #222; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem; }
+  h1 { font-size: 1.5rem; color: var(--accent2); margin-bottom: 0.4rem; text-align: center; }
+  .subtitle { font-size: 0.85rem; color: var(--neutral); margin-bottom: 1.6rem; text-align: center; font-style: italic; }
+  #app { width: 100%; max-width: 760px; }
+  .card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); padding: 2rem 2.2rem; margin-bottom: 1rem; }
+  .sans { font-family: Arial, Helvetica, sans-serif; }
+  h2 { font-size: 1.15rem; color: var(--accent2); margin-bottom: 0.9rem; }
+  .hint { font-size: 0.82rem; color: var(--neutral); margin-bottom: 0.9rem; line-height: 1.5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.4rem; }
+  .chip { font-family: Arial, sans-serif; font-size: 0.8rem; padding: 0.35rem 0.7rem; border-radius: 999px;
+          border: 1.5px solid var(--border); background: #fff; color: #333; cursor: pointer; user-select: none; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chip .n { opacity: 0.7; margin-left: 0.25rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1.2rem; }
+  .row label { font-family: Arial, sans-serif; font-size: 0.85rem; color: #333; }
+  select { font-family: Arial, sans-serif; font-size: 0.9rem; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1.5px solid var(--border); }
+  .btn { padding: 0.85rem 1.6rem; background: var(--accent); color: #fff; border: none; border-radius: 8px;
+         font-size: 1rem; cursor: pointer; font-family: Georgia, serif; }
+  .btn:hover { background: var(--accent2); }
+  .btn.secondary { background: #fff; color: var(--accent2); border: 1.5px solid var(--accent); }
+  .btn.secondary:hover { background: var(--soft); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-family: Arial, sans-serif; font-size: 0.8rem;
+             cursor: pointer; text-decoration: underline; }
+  #score-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem;
+               font-size: 0.85rem; color: var(--neutral); }
+  #progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+  #progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; width: 0; }
+  .tag { display: inline-block; font-size: 0.72rem; font-family: Arial, sans-serif; background: #e8ecf3; color: var(--accent2);
+         border-radius: 4px; padding: 0.1rem 0.5rem; margin-bottom: 0.6rem; letter-spacing: 0.03em; }
+  .question-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
+                    margin-bottom: 0.8rem; font-family: Arial, sans-serif; }
+  .question-text { font-size: 1.08rem; line-height: 1.6; margin-bottom: 1.6rem; color: #111; }
+  .options { display: flex; flex-direction: column; gap: 0.75rem; }
+  .option { display: flex; align-items: flex-start; gap: 0.9rem; padding: 0.85rem 1rem; border: 1.5px solid var(--border);
+            border-radius: 7px; cursor: pointer; transition: border-color 0.2s, background 0.2s; font-size: 0.95rem;
+            line-height: 1.45; background: #fff; text-align: left; font-family: Georgia, serif; color: #222; width: 100%; }
+  .option:hover:not(.disabled) { border-color: var(--accent); background: var(--soft); }
+  .option .letter { min-width: 1.5rem; height: 1.5rem; background: var(--accent); color: #fff; border-radius: 50%;
+                    display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
+                    font-family: Arial, sans-serif; font-weight: bold; flex-shrink: 0; margin-top: 0.05rem; }
+  .option.correct { border-color: var(--correct); background: #edf7f2; }
+  .option.correct .letter { background: var(--correct); }
+  .option.wrong { border-color: var(--wrong); background: #fdf0f2; }
+  .option.wrong .letter { background: var(--wrong); }
+  .option.disabled { cursor: default; }
+  #feedback-box { display: none; margin-top: 1.2rem; padding: 1.1rem 1.3rem; border-radius: 8px; font-size: 0.93rem; line-height: 1.6; }
+  #feedback-box.correct-fb { background: #edf7f2; border-left: 4px solid var(--correct); color: #1a4d32; }
+  #feedback-box.wrong-fb { background: #fdf0f2; border-left: 4px solid var(--wrong); color: #6a1a28; }
+  #feedback-box strong { display: block; margin-bottom: 0.4rem; font-size: 1rem; }
+  #btn-next { display: none; margin-top: 1.4rem; width: 100%; }
+  .keys { margin-top: 0.9rem; font-size: 0.72rem; color: #999; text-align: center; font-family: Arial, sans-serif; }
+  .final-score { font-size: 2.4rem; font-weight: bold; color: var(--accent); margin: 0.6rem 0 0.4rem; text-align: center; }
+  .final-comment { color: var(--neutral); margin-bottom: 1.4rem; line-height: 1.6; text-align: center; }
+  table.topics { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.85rem; margin-bottom: 1.4rem; }
+  table.topics td { padding: 0.4rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.topics td.num { text-align: right; white-space: nowrap; color: var(--neutral); }
+  .bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar span { display: block; height: 100%; background: var(--correct); }
+  .bar span.low { background: var(--wrong); }
+  .review-item { border-left: 3px solid var(--wrong); padding: 0.6rem 0.9rem; margin-bottom: 0.8rem; background: #fcfbf9; }
+  .review-item .rq { font-size: 0.92rem; margin-bottom: 0.35rem; }
+  .review-item .ra { font-size: 0.85rem; color: var(--correct); font-family: Arial, sans-serif; }
+  .review-item .ry { font-size: 0.85rem; color: var(--wrong); font-family: Arial, sans-serif; margin-bottom: 0.2rem; }
+  .hidden { display: none !important; }
+  /* Storico dei progressi */
+  .chart-wrap { position: relative; margin: 0.4rem 0 1rem; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart-wrap .grid { stroke: #e6e3dc; stroke-width: 1; }
+  .chart-wrap .axis { font-family: Arial, sans-serif; font-size: 11px; fill: #888; }
+  .chart-wrap .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart-wrap .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart-wrap .hit { fill: transparent; cursor: pointer; }
+  .chart-wrap .hit:hover + .dot, .chart-wrap .dot.active { r: 6; }
+  .tip { position: absolute; pointer-events: none; background: #222; color: #fff; font-family: Arial, sans-serif;
+         font-size: 0.75rem; line-height: 1.4; padding: 0.35rem 0.55rem; border-radius: 5px; white-space: nowrap;
+         transform: translate(-50%, calc(-100% - 10px)); display: none; }
+  table.storico { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 0.82rem; margin-bottom: 0.8rem; }
+  table.storico th { text-align: left; font-weight: normal; color: var(--neutral); border-bottom: 1px solid var(--border); padding: 0.3rem 0.3rem; }
+  table.storico td { padding: 0.35rem 0.3rem; border-bottom: 1px solid #eee; }
+  table.storico .num { text-align: right; white-space: nowrap; }
+  .delta-up { color: var(--correct); } .delta-down { color: var(--wrong); } .delta-eq { color: var(--neutral); }
+  .compare { text-align: center; font-family: Arial, sans-serif; font-size: 0.88rem; color: var(--neutral); margin: -0.6rem 0 1.2rem; }
+  details.more summary { cursor: pointer; font-family: Arial, sans-serif; font-size: 0.82rem; color: var(--accent); margin-bottom: 0.6rem; }
+  @media (max-width: 520px) { .card { padding: 1.4rem 1.2rem; } body { padding: 1.2rem 0.6rem; } }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz A19">
+<meta name="theme-color" content="#2b5a8a">
+</head>
+<body>
+<h1>Comportamentismo e neocomportamentismo</h1>
+<p class="subtitle">Quiz per il concorso A19 - domande dai materiali di studio</p>
+
+<div id="app">
+  <!-- SCHERMATA INIZIALE -->
+  <div class="card" id="start-screen">
+    <h2>Cosa vuoi ripassare?</h2>
+    <p class="hint">Scegli una o più aree. Le domande e le risposte cambiano ordine a ogni giro.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="linkbtn" id="all-on">seleziona tutti</button>
+      <button class="linkbtn" id="all-off">deseleziona tutti</button>
+    </div>
+    <div class="row">
+      <label for="howmany">Numero di domande</label>
+      <select id="howmany">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="40">40</option>
+        <option value="0">tutte</option>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn" id="btn-start">Inizia</button>
+      <button class="btn secondary" id="btn-errors">Ripassa i tuoi errori (<span id="err-count">0</span>)</button>
+    </div>
+    <p class="hint" style="margin-top:1rem" id="stats-line"></p>
+  </div>
+
+  <!-- STORICO -->
+  <div class="card hidden" id="history-card">
+    <h2>I tuoi progressi</h2>
+    <p class="hint" id="history-summary"></p>
+    <div class="chart-wrap" id="history-chart"></div>
+    <table class="storico" id="history-areas"></table>
+    <details class="more">
+      <summary>Tutti i giri</summary>
+      <table class="storico" id="history-rounds"></table>
+    </details>
+    <div class="row" style="margin:0.6rem 0 0">
+      <button class="linkbtn" id="btn-export">salva lo storico in un file</button>
+      <button class="linkbtn" id="btn-import">carica uno storico da file</button>
+      <input type="file" id="import-file" accept="application/json" class="hidden">
+    </div>
+  </div>
+
+  <!-- DOMANDA -->
+  <div id="quiz-screen" class="hidden">
+    <div id="score-bar" class="sans">
+      <span id="q-counter"></span>
+      <span id="score-display"></span>
+    </div>
+    <div id="progress"><div id="progress-fill"></div></div>
+    <div class="card">
+      <div class="tag" id="q-tag"></div>
+      <div class="question-label" id="q-num"></div>
+      <div class="question-text" id="q-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback-box"></div>
+      <button class="btn" id="btn-next">Domanda successiva</button>
+      <div class="keys">Tastiera: A-D oppure 1-4 per rispondere, Invio per andare avanti</div>
+    </div>
+    <div style="text-align:center"><button class="linkbtn" id="btn-quit">interrompi e vedi il risultato</button></div>
+  </div>
+
+  <!-- RISULTATO -->
+  <div class="card hidden" id="end-screen">
+    <h2 style="text-align:center">Risultato</h2>
+    <div class="final-score" id="final-score"></div>
+    <p class="final-comment" id="final-comment"></p>
+    <p class="compare" id="final-compare"></p>
+    <table class="topics" id="topics-table"></table>
+    <div class="btns" style="justify-content:center; margin-bottom:1.4rem">
+      <button class="btn" id="btn-redo-wrong">Rifai le sbagliate</button>
+      <button class="btn secondary" id="btn-home">Torna agli argomenti</button>
+    </div>
+    <div id="review"></div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Con quale testo e in che anno nasce il comportamentismo?",
+  "opts": [
+   "Il manifesto di Watson, nel 1913",
+   "Il saggio di Pavlov, nel 1904",
+   "Il volume di Skinner, nel 1938",
+   "L'articolo di Thorndike, nel 1911"
+  ],
+  "exp": "Il comportamentismo nasce nel 1913 con l'articolo-manifesto di John B. Watson, Psychology as the Behaviorist Views It, sulla Psychological Review. Pavlov riceve il Nobel nel 1904; Skinner pubblica Il comportamento degli organismi nel 1938."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Qual è l'oggetto di studio del comportamentismo classico?",
+  "opts": [
+   "Il comportamento osservabile",
+   "I processi mentali interni",
+   "I contenuti dell'inconscio",
+   "Le strutture cognitive"
+  ],
+  "exp": "Oggetto di studio è il comportamento osservabile, con l'obiettivo di prevederlo e controllarlo con il metodo sperimentale. Quello che accade nella mente non si studia."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Che cosa indica l'espressione scatola nera (black box)?",
+  "opts": [
+   "I processi mentali tra stimolo e risposta, esclusi dallo studio",
+   "Il dispositivo che registra in automatico le risposte dei ratti nella gabbia",
+   "La gabbia in cui Thorndike chiudeva i gatti affamati",
+   "La memoria a lungo termine in cui si fissano le associazioni"
+  ],
+  "exp": "Ciò che avviene nella mente e determina la risposta R a uno stimolo S non è oggetto di studio: è una scatola nera. L'individuo è visto come un organismo docile e plasmabile."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Nel condizionamento classico di Pavlov, che cosa diventa il campanello dopo ripetuti abbinamenti con il cibo?",
+  "opts": [
+   "Uno stimolo condizionato",
+   "Uno stimolo incondizionato",
+   "Una risposta condizionata",
+   "Un rinforzo negativo"
+  ],
+  "exp": "Il cibo è lo stimolo incondizionato, la salivazione la risposta incondizionata. Il campanello, prima neutro, presentato più volte subito prima del cibo diventa stimolo condizionato: da solo provoca la salivazione, la risposta condizionata."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Che cosa produce lo stimolo neutro prima del condizionamento?",
+  "opts": [
+   "Una risposta di orientamento",
+   "Una risposta di salivazione",
+   "Una risposta di paura",
+   "Nessuna risposta"
+  ],
+  "exp": "Il campanello, stimolo neutro, provoca solo una risposta di orientamento (l'animale si gira verso il suono). Diventa stimolo condizionato solo dopo l'abbinamento con il cibo."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Che cos'è l'estinzione nel condizionamento classico?",
+  "opts": [
+   "La scomparsa della risposta se lo stimolo condizionato non è più seguito dal cibo",
+   "La risposta condizionata prodotta anche davanti a stimoli simili a quello originale",
+   "La capacità dell'animale di rispondere solo allo stimolo condizionato specifico",
+   "La comparsa della salivazione appena l'animale vede lo sperimentatore"
+  ],
+  "exp": "Se lo stimolo condizionato si presenta più volte senza lo stimolo incondizionato, la risposta condizionata si indebolisce e scompare. Rispondere a stimoli simili è la generalizzazione; rispondere solo allo stimolo specifico è la discriminazione."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Un cane condizionato a un suono saliva anche con suoni di tono simile. Di che fenomeno si tratta?",
+  "opts": [
+   "Generalizzazione",
+   "Discriminazione",
+   "Estinzione",
+   "Modellamento"
+  ],
+  "exp": "La generalizzazione è la tendenza a produrre la risposta condizionata anche davanti a stimoli simili a quello condizionato."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Che cosa dimostra l'esperimento del piccolo Albert di Watson?",
+  "opts": [
+   "Le emozioni, come la paura, si possono condizionare",
+   "La paura dei roditori è innata in tutti i bambini",
+   "Il rinforzo positivo è più efficace della punizione",
+   "I bambini imitano i comportamenti aggressivi degli adulti"
+  ],
+  "exp": "Watson associa un rumore violento al topolino bianco con cui Albert, di nove mesi, gioca. Dopo alcuni abbinamenti il bambino ha paura del topolino e poi anche di oggetti pelosi simili: anche le emozioni si condizionano."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Quali leggi dell'apprendimento formula Watson?",
+  "opts": [
+   "Della frequenza e della recenza",
+   "Dell'effetto e dell'esercizio",
+   "Della prontezza e del rinforzo",
+   "Della contiguità e della somiglianza"
+  ],
+  "exp": "Per la legge della frequenza una risposta è più probabile quanto più spesso si è già verificata; per la legge della recenza la risposta più recente è la più probabile. Effetto, esercizio e prontezza sono le leggi di Thorndike."
+ },
+ {
+  "tag": "Watson e Pavlov",
+  "q": "Quale limite si riconosce al condizionamento classico?",
+  "opts": [
+   "Associa stimoli a risposte, ma non fa emergere comportamenti nuovi",
+   "Dà troppo peso ai processi mentali che stanno tra stimolo e risposta",
+   "Spiega solo comportamenti molto complessi, come il linguaggio",
+   "Considera il soggetto troppo attivo e libero di scegliere"
+  ],
+  "exp": "Il modello associa stimoli e risposte, ma non spiega comportamenti nuovi; spiega solo comportamenti semplici, richiama l'idea di addestramento e considera il soggetto passivo."
+ },
+ {
+  "tag": "Thorndike",
+  "q": "Come apprende il gatto chiuso nella gabbia-problema di Thorndike?",
+  "opts": [
+   "Per prove ed errori, fissando l'azione che apre la gabbia",
+   "Per intuizione improvvisa, cogliendo la struttura del problema",
+   "Per imitazione, osservando un altro gatto che apre la gabbia",
+   "Per condizionamento classico, associando un suono al cibo"
+  ],
+  "exp": "Il gatto affamato compie azioni casuali finché, per caso, aziona il meccanismo di apertura. Con le prove successive gli errori calano e l'associazione corretta si fissa: è l'apprendimento per prove ed errori."
+ },
+ {
+  "tag": "Thorndike",
+  "q": "Che cosa afferma la legge dell'effetto di Thorndike?",
+  "opts": [
+   "Un'associazione si rafforza se produce soddisfazione e si indebolisce se produce disagio",
+   "Un'associazione si rafforza con la ripetizione e si indebolisce se non viene più ripetuta",
+   "Una connessione è gratificante solo quando l'organismo è pronto a compierla",
+   "La risposta più recente a uno stimolo è anche la più probabile in futuro"
+  ],
+  "exp": "Per la legge dell'effetto contano le conseguenze: la soddisfazione consolida il legame stimolo-risposta, il disagio lo indebolisce. La ripetizione è la legge dell'esercizio; la maturità dell'organismo è la legge della prontezza."
+ },
+ {
+  "tag": "Thorndike",
+  "q": "Quale legge rivede Thorndike dopo gli esperimenti sull'uomo?",
+  "opts": [
+   "La legge dell'esercizio",
+   "La legge della recenza",
+   "La legge della frequenza",
+   "La legge della contiguità"
+  ],
+  "exp": "Thorndike ridimensiona la legge dell'esercizio: la sola ripetizione, senza riscontro, non migliora le prestazioni. Osserva anche che la soddisfazione influisce sull'apprendimento molto più della punizione."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Che cosa distingue il comportamento operante da quello rispondente?",
+  "opts": [
+   "L'operante è emesso dal soggetto e agisce sull'ambiente",
+   "L'operante è una risposta riflessa provocata da uno stimolo",
+   "L'operante dipende da un'associazione tra due stimoli",
+   "L'operante si osserva solo negli esseri umani adulti"
+  ],
+  "exp": "Il comportamento rispondente è riflesso e provocato da uno stimolo, come nel condizionamento classico. Il comportamento operante è emesso spontaneamente e opera sull'ambiente; le sue conseguenze ne cambiano la probabilità."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Che cos'è il rinforzo negativo?",
+  "opts": [
+   "La sospensione di una condizione sgradevole dopo il comportamento",
+   "La somministrazione di qualcosa di sgradevole dopo il comportamento",
+   "La sottrazione di qualcosa di gradevole dopo il comportamento",
+   "L'assenza di qualsiasi conseguenza dopo il comportamento"
+  ],
+  "exp": "Ogni rinforzo aumenta la probabilità del comportamento. Il rinforzo negativo elimina un disagio (cessa la scossa). Dare qualcosa di sgradevole è punizione positiva; togliere qualcosa di gradevole è punizione negativa."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Un ragazzo perde l'uscita del fine settimana per un brutto comportamento. Che cosa riceve?",
+  "opts": [
+   "Una punizione negativa",
+   "Una punizione positiva",
+   "Un rinforzo negativo",
+   "Un'estinzione"
+  ],
+  "exp": "Gli si toglie una condizione gradevole: è una punizione negativa. Una nota o un rimprovero, che aggiungono disagio, sono punizioni positive."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Che cosa sono i rinforzatori incondizionati?",
+  "opts": [
+   "Rinforzi legati a bisogni biologici, come cibo e acqua",
+   "Rinforzi appresi per associazione, diversi da persona a persona",
+   "Rinforzi sociali, come l'affetto e l'approvazione",
+   "Rinforzi simbolici, come il denaro e i gettoni"
+  ],
+  "exp": "I rinforzatori incondizionati (primari) rispondono a bisogni biologici. I condizionati (secondari) si apprendono per associazione; i generalizzati sono affetto, attenzione e approvazione; i simbolici sono denaro e token."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Nello schema a rapporto fisso, quando si dà il rinforzo?",
+  "opts": [
+   "Dopo un numero prefissato di risposte",
+   "A intervalli di tempo regolari",
+   "Dopo ogni singola risposta",
+   "In momenti scelti a caso"
+  ],
+  "exp": "Nello schema a rapporto fisso il rinforzo arriva dopo un numero prefissato di risposte; in quello a intervallo fisso a intervalli di tempo regolari. I due schemi si possono combinare."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Che cos'è lo shaping (modellamento)?",
+  "opts": [
+   "Rinforzare le approssimazioni successive fino al comportamento voluto",
+   "Punire ogni comportamento lontano da quello che si vuole ottenere alla fine",
+   "Mostrare un modello da imitare finché il comportamento compare",
+   "Associare uno stimolo neutro a uno incondizionato più volte"
+  ],
+  "exp": "Se il comportamento desiderato non compare spontaneamente, si rinforzano i comportamenti che gli si avvicinano, poi solo quelli sempre più vicini, fino a rinforzare il comportamento finale."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Che cosa accade nel picco dell'estinzione?",
+  "opts": [
+   "Senza più rinforzo il comportamento prima aumenta, poi scompare",
+   "Senza più rinforzo il comportamento scompare all'istante, senza alcun aumento",
+   "Con un rinforzo più forte il comportamento si stabilizza",
+   "Con una punizione il comportamento cambia direzione"
+  ],
+  "exp": "Quando il rinforzo cessa all'improvviso, il soggetto insiste: il comportamento aumenta di frequenza o intensità, poi cala fino a scomparire."
+ },
+ {
+  "tag": "Skinner",
+  "q": "Che cosa descrive Skinner nel romanzo Walden Two (1948)?",
+  "opts": [
+   "Una società utopica fondata sul rinforzo positivo, senza punizioni",
+   "Una comunità rurale che rifiuta la scienza e torna alla natura",
+   "Una scuola in cui gli alunni scoprono da soli le leggi della fisica",
+   "Un laboratorio in cui si studiano i riflessi condizionati dei cani"
+  ],
+  "exp": "In Walden Two Skinner immagina una società governata dal condizionamento positivo: niente punizioni, educazione fondata sul rinforzo tempestivo dei comportamenti desiderabili."
+ },
+ {
+  "tag": "Tolman",
+  "q": "Quale modello introduce il neocomportamentismo di Tolman?",
+  "opts": [
+   "S-O-R",
+   "S-R",
+   "R-S",
+   "O-S-R"
+  ],
+  "exp": "Tolman inserisce l'organismo (O) tra stimolo e risposta: la risposta è mediata da variabili intervenienti come scopi, aspettative, mappe cognitive. È un ponte verso il cognitivismo."
+ },
+ {
+  "tag": "Tolman",
+  "q": "Nell'esperimento di Tolman e Honzik, che cosa fa il gruppo di ratti che trova il cibo solo dall'undicesimo giorno?",
+  "opts": [
+   "Raggiunge e supera subito il gruppo sempre premiato",
+   "Resta più lento del gruppo premiato fin dall'inizio",
+   "Smette di esplorare il labirinto e si ferma",
+   "Commette più errori di quanti ne faceva prima"
+  ],
+  "exp": "Dal dodicesimo giorno il gruppo C eguaglia e supera il gruppo A, premiato fin dall'inizio. I ratti avevano già appreso la mappa del labirinto senza rinforzo: è l'apprendimento latente."
+ },
+ {
+  "tag": "Tolman",
+  "q": "Che cosa conclude Tolman sul rapporto tra rinforzo e apprendimento?",
+  "opts": [
+   "Il rinforzo non crea l'apprendimento, ma influisce sulla performance",
+   "Il rinforzo è la condizione necessaria e sufficiente di ogni apprendimento",
+   "Il rinforzo agisce solo sui riflessi innati, non sugli scopi",
+   "Il rinforzo e la punizione hanno sempre lo stesso effetto"
+  ],
+  "exp": "L'apprendimento può avvenire senza rinforzo. Occorre distinguere apprendimento e performance: il rinforzo motiva a mostrare ciò che si è appreso."
+ },
+ {
+  "tag": "Tolman",
+  "q": "Come si chiama per Tolman la rappresentazione interna del labirinto costruita dai ratti?",
+  "opts": [
+   "Mappa cognitiva",
+   "Schema motorio",
+   "Riflesso condizionato",
+   "Traccia mnestica"
+  ],
+  "exp": "La mappa cognitiva è una delle variabili intervenienti di Tolman, insieme ad aspettative, intenzioni e bisogni: l'animale si rappresenta l'ambiente, non apprende solo catene stimolo-risposta."
+ },
+ {
+  "tag": "Tolman",
+  "q": "Che cosa intende Tolman per comportamento molare?",
+  "opts": [
+   "Un'azione globale mossa da uno scopo",
+   "Una singola contrazione muscolare",
+   "Un riflesso innato della specie",
+   "Una risposta casuale per prove ed errori"
+  ],
+  "exp": "Tolman supera l'analisi molecolare dei singoli legami S-R e studia il comportamento molare: l'azione nel suo insieme, diretta a uno scopo (Purposive Behavior in Animals and Men, 1932)."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Che cosa mostra il primo esperimento di Bandura con la bambola Bobo?",
+  "opts": [
+   "I bambini imitano il comportamento aggressivo di un modello adulto",
+   "I bambini diventano aggressivi solo se vengono premiati di persona per questo",
+   "I bambini puniti in passato evitano di giocare con la bambola",
+   "I bambini più grandi ignorano il comportamento degli adulti"
+  ],
+  "exp": "I bambini che hanno visto un adulto picchiare la bambola riproducono i comportamenti aggressivi; il gruppo con modello non aggressivo e il gruppo di controllo molto meno. Si apprende anche osservando un modello."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Che cosa accade quando ai bambini si promette una ricompensa per imitare il modello punito?",
+  "opts": [
+   "Riproducono anche loro la sequenza aggressiva completa",
+   "Rifiutano di imitare per paura della punizione",
+   "Inventano comportamenti nuovi, mai osservati",
+   "Chiedono all'adulto di ripetere la dimostrazione"
+  ],
+  "exp": "Con la promessa di una ricompensa tutti i gruppi riproducono la sequenza: avevano appreso, ma non lo mostravano per valutazioni di opportunità. Si conferma la distinzione tra apprendimento e performance."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Che cos'è il rinforzo vicario?",
+  "opts": [
+   "Le conseguenze subite dal modello influenzano il comportamento di chi osserva",
+   "Il premio che il soggetto si dà da solo quando raggiunge uno standard che si è posto",
+   "Il rinforzo dato da un insegnante supplente al posto del titolare",
+   "Il rinforzo che arriva in ritardo rispetto al comportamento"
+  ],
+  "exp": "Nel rinforzo vicario l'osservatore vede il modello premiato o punito e regola di conseguenza il proprio comportamento. Il premio che il soggetto si dà da solo è l'auto-rinforzo."
+ },
+ {
+  "tag": "Bandura",
+  "q": "In che ordine si svolgono i quattro processi dell'apprendimento per modellamento, secondo Bandura?",
+  "opts": [
+   "Attenzione, ritenzione, riproduzione motoria, motivazione",
+   "Motivazione, attenzione, riproduzione motoria, ritenzione",
+   "Ritenzione, attenzione, motivazione, riproduzione motoria",
+   "Attenzione, motivazione, ritenzione, riproduzione motoria"
+  ],
+  "exp": "Prima si presta attenzione al modello, poi si conserva in memoria la sequenza (ritenzione), poi la si traduce in azioni (riproduzione motoria); la motivazione decide se metterla in atto."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Che cosa intende Bandura per determinismo reciproco?",
+  "opts": [
+   "Ambiente, processi personali e comportamento si influenzano a vicenda",
+   "L'ambiente determina in modo diretto il comportamento di un soggetto passivo",
+   "I geni determinano il comportamento e l'ambiente non incide",
+   "Il modello e l'osservatore si imitano a vicenda nel tempo"
+  ],
+  "exp": "Per Bandura ambiente, fattori personali e cognitivi e comportamento interagiscono in modo bidirezionale: nessuno dei tre determina da solo gli altri."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Che cos'è l'autoefficacia (self-efficacy)?",
+  "opts": [
+   "La fiducia nella propria capacità di organizzare le azioni per un compito",
+   "La capacità di premiarsi da soli ogni volta che si raggiunge uno standard",
+   "La stima che gli altri hanno delle nostre abilità e prestazioni",
+   "La quantità di compiti che una persona porta a termine da sola"
+  ],
+  "exp": "L'autoefficacia è la convinzione di saper organizzare ed eseguire le azioni necessarie per un compito. Varia per ampiezza, forza e generalizzabilità."
+ },
+ {
+  "tag": "Bandura",
+  "q": "Quale di queste è una fonte dell'autoefficacia, secondo Bandura?",
+  "opts": [
+   "Le esperienze vicarie",
+   "Il quoziente intellettivo",
+   "Il temperamento ereditato",
+   "L'ordine di nascita"
+  ],
+  "exp": "Le quattro fonti dell'autoefficacia sono le esperienze di successo passate, le esperienze vicarie (vedere altri simili riuscire), la persuasione sociale e gli stati fisiologici ed emotivi."
+ },
+ {
+  "tag": "Istruzione programmata",
+  "q": "Quale di questi è un principio dell'istruzione programmata di Skinner?",
+  "opts": [
+   "Procedere per piccoli passi",
+   "Valutare solo a fine anno",
+   "Insegnare a tutta la classe insieme",
+   "Rinviare il feedback all'esame"
+  ],
+  "exp": "I principi dell'istruzione programmata sono: piccoli passi, partecipazione attiva, conoscenza immediata dei risultati (feedback), tempo personalizzato per ogni allievo."
+ },
+ {
+  "tag": "Istruzione programmata",
+  "q": "Che critica muove Skinner all'istruzione tradizionale?",
+  "opts": [
+   "Lo studente è passivo e il feedback arriva in ritardo",
+   "Lo studente è troppo libero di scegliere cosa studiare",
+   "Il docente premia troppo spesso le risposte corrette",
+   "I contenuti sono divisi in unità troppo piccole"
+  ],
+  "exp": "Per Skinner a scuola lo studente è passivo, il rinforzo arriva tardi o non arriva, e i rinforzi sono spesso negativi. Le macchine per insegnare rinforzano subito ogni risposta corretta."
+ },
+ {
+  "tag": "Istruzione programmata",
+  "q": "Chi aveva costruito, verso il 1920, una macchina antesignana delle macchine per insegnare?",
+  "opts": [
+   "Sidney Pressey",
+   "Robert Gagné",
+   "Edward Tolman",
+   "John Carroll"
+  ],
+  "exp": "Verso il 1920 Sidney Pressey mette a punto uno strumento che propone test e corregge in automatico. Skinner sviluppa l'idea nelle teaching machines, antenate dell'istruzione assistita dal computer (CAI)."
+ },
+ {
+  "tag": "Bloom e mastery learning",
+  "q": "Quale obiettivo si pone il mastery learning di Bloom?",
+  "opts": [
+   "Portare circa il 90% degli studenti alla padronanza della disciplina",
+   "Distribuire i voti della classe secondo una curva gaussiana, come prevede la statistica",
+   "Selezionare il 10% degli studenti più dotati per i corsi avanzati",
+   "Ridurre il tempo dedicato a ogni unità didattica"
+  ],
+  "exp": "In Learning for Mastery (1968) Bloom sostiene che fino al 90% degli studenti può raggiungere la padronanza, se l'insegnamento si adatta a ciascuno."
+ },
+ {
+  "tag": "Bloom e mastery learning",
+  "q": "Come ridefinisce Bloom l'attitudine, riprendendo Carroll?",
+  "opts": [
+   "Come il tempo necessario a uno studente per apprendere un contenuto",
+   "Come il limite delle capacità di uno studente, fissato dalla nascita",
+   "Come la motivazione che uno studente porta in classe",
+   "Come il voto medio che uno studente ottiene nelle verifiche"
+  ],
+  "exp": "Per Carroll e Bloom l'attitudine non è un limite della capacità, ma il tempo che serve a ciascuno per apprendere. Con tempo e istruzione adatti quasi tutti arrivano alla padronanza."
+ },
+ {
+  "tag": "Bloom e mastery learning",
+  "q": "Che cosa pensa Bloom della curva gaussiana dei voti?",
+  "opts": [
+   "Non è una fatalità, ma una scelta politica",
+   "È il segno di una valutazione corretta",
+   "Riflette fedelmente le doti naturali",
+   "Va ottenuta in ogni classe ben guidata"
+  ],
+  "exp": "Se attitudini diverse ricevono un insegnamento uguale, i risultati si distribuiscono a campana. Per Bloom ottenere la curva normale non è una fatalità fisiologica, ma una scelta politica."
+ },
+ {
+  "tag": "Bloom e mastery learning",
+  "q": "Che funzione ha la valutazione formativa nel mastery learning?",
+  "opts": [
+   "Diagnostica: avviene in itinere e attiva interventi correttivi",
+   "Selettiva: classifica gli studenti al termine del percorso",
+   "Certificativa: attribuisce il voto finale della disciplina",
+   "Comparativa: confronta i risultati di classi diverse"
+  ],
+  "exp": "La valutazione formativa si fa al termine di ogni unità, ha valore diagnostico, non dà voti e attiva interventi correttivi. La valutazione sommativa verifica il risultato finale."
+ },
+ {
+  "tag": "Tassonomie e Gagné",
+  "q": "Qual è il livello più alto della tassonomia di Bloom per il dominio cognitivo (1956)?",
+  "opts": [
+   "Valutazione",
+   "Sintesi",
+   "Analisi",
+   "Applicazione"
+  ],
+  "exp": "I sei livelli, dal semplice al complesso: conoscenza, comprensione, applicazione (abilità di ordine inferiore, LOTS), analisi, sintesi, valutazione (ordine superiore, HOTS)."
+ },
+ {
+  "tag": "Tassonomie e Gagné",
+  "q": "Quale livello della tassonomia cognitiva di Bloom viene subito dopo la conoscenza?",
+  "opts": [
+   "Comprensione",
+   "Applicazione",
+   "Analisi",
+   "Sintesi"
+  ],
+  "exp": "Conoscenza (ricordare), comprensione (spiegare con parole proprie), applicazione, analisi, sintesi, valutazione."
+ },
+ {
+  "tag": "Tassonomie e Gagné",
+  "q": "Chi firma con Bloom la tassonomia del dominio affettivo (1964)?",
+  "opts": [
+   "Krathwohl e Masia",
+   "Carroll e Pressey",
+   "Tolman e Hull",
+   "Gagné e Briggs"
+  ],
+  "exp": "La tassonomia del dominio affettivo (Handbook II) è di Krathwohl, Bloom e Masia. I suoi livelli: ricettività, risposta, valutazione, organizzazione, caratterizzazione."
+ },
+ {
+  "tag": "Tassonomie e Gagné",
+  "q": "Qual è il livello più alto della gerarchia dell'apprendimento di Gagné?",
+  "opts": [
+   "La soluzione di problemi",
+   "L'apprendimento di regole",
+   "L'apprendimento di concetti",
+   "La discriminazione"
+  ],
+  "exp": "Gagné ordina otto tipi di apprendimento, ognuno fondato sui precedenti: segnali, stimolo-risposta, concatenazioni motorie, associazioni verbali, discriminazioni, concetti, regole, soluzione di problemi."
+ },
+ {
+  "tag": "Tassonomie e Gagné",
+  "q": "Qual è il livello più semplice della gerarchia di Gagné?",
+  "opts": [
+   "L'apprendimento di segnali",
+   "Le associazioni verbali",
+   "Le concatenazioni motorie",
+   "La discriminazione multipla"
+  ],
+  "exp": "Alla base c'è l'apprendimento di segnali, cioè la risposta condizionata di tipo pavloviano. Poi vengono stimolo-risposta, concatenazioni, associazioni verbali e gli altri livelli."
+ }
+];
+
+// Ogni domanda ha la risposta giusta in posizione 0 nei dati; l'ordine si mescola a ogni giro.
+// Le aree raggruppano gli autori nella schermata iniziale e nel risultato.
+const AREA_DI = {
+ "Watson e Pavlov": "Watson e Pavlov",
+ "Thorndike": "Thorndike",
+ "Skinner": "Skinner",
+ "Tolman": "Tolman",
+ "Bandura": "Bandura",
+ "Istruzione programmata": "Istruzione programmata",
+ "Bloom e mastery learning": "Bloom e mastery learning",
+ "Tassonomie e Gagné": "Tassonomie e Gagné"
+};
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+const LETTERS = ['A', 'B', 'C', 'D'];
+const STORE = 'quiz_comportamentismo_v1';
+const $ = id => document.getElementById(id);
+
+let questions = [], current = 0, score = 0, answered = false, log = [], roundType = 'giro';
+
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE)) || { wrong: {}, seen: 0, right: 0 }; }
+  catch (e) { return { wrong: {}, seen: 0, right: 0 }; }
+}
+function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+
+// ── Storico dei giri: uno per ogni risultato, con data e punteggio per area ──
+const STORE_STORICO = STORE + '_storico';
+function loadHistory() {
+  try { const h = JSON.parse(localStorage.getItem(STORE_STORICO)); return Array.isArray(h) ? h : []; }
+  catch (e) { return []; }
+}
+function saveHistory(h) { try { localStorage.setItem(STORE_STORICO, JSON.stringify(h)); } catch (e) {} }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fmtDay(iso) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y.slice(2)}`; }
+function pct(ok, n) { return n ? Math.round(100 * ok / n) : 0; }
+
+// Somma i giri di ogni giorno: un punto del grafico per giorno.
+function byDay(h) {
+  const days = {};
+  h.forEach(r => {
+    const d = days[r.d] || (days[r.d] = { d: r.d, ok: 0, n: 0, giri: 0, aree: {} });
+    d.ok += r.ok; d.n += r.n; d.giri++;
+    Object.entries(r.aree).forEach(([a, [ok, n]]) => {
+      const x = d.aree[a] || (d.aree[a] = [0, 0]); x[0] += ok; x[1] += n;
+    });
+  });
+  return Object.values(days).sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuestion(q) {
+  const opts = shuffle(q.opts.map((text, i) => ({ text, ok: i === 0 })));
+  return { ...q, shown: opts.map(o => o.text), correct: opts.findIndex(o => o.ok) };
+}
+
+// ── Schermata iniziale ──────────────────────────────────────────────────────
+const TAGS = [...new Set(QUESTIONS.map(q => q.area))];
+const selected = new Set(TAGS);
+
+function renderChips() {
+  const box = $('chips');
+  box.innerHTML = '';
+  TAGS.forEach(tag => {
+    const n = QUESTIONS.filter(q => q.area === tag).length;
+    const c = document.createElement('span');
+    c.className = 'chip' + (selected.has(tag) ? ' on' : '');
+    c.textContent = tag;
+    const s = document.createElement('span');
+    s.className = 'n';
+    s.textContent = n;
+    c.appendChild(s);
+    c.addEventListener('click', () => {
+      selected.has(tag) ? selected.delete(tag) : selected.add(tag);
+      renderChips();
+    });
+    box.appendChild(c);
+  });
+  const pool = QUESTIONS.filter(q => selected.has(q.area)).length;
+  $('btn-start').disabled = pool === 0;
+  $('btn-start').textContent = pool ? `Inizia (${pool} disponibili)` : 'Scegli un argomento';
+}
+
+function renderHistory() {
+  const h = loadHistory();
+  const card = $('history-card');
+  if (!h.length) {
+    card.classList.remove('hidden');
+    $('history-summary').textContent = 'Lo storico parte dal primo giro che completi: ogni risultato si salva qui con la data.';
+    ['history-chart', 'history-areas', 'history-rounds'].forEach(id => { $(id).innerHTML = ''; });
+    return;
+  }
+  card.classList.remove('hidden');
+  const days = byDay(h);
+  const first = days[0], last = days[days.length - 1];
+  const tot = h.reduce((a, r) => [a[0] + r.ok, a[1] + r.n], [0, 0]);
+  $('history-summary').textContent = `${h.length} ${h.length === 1 ? 'giro' : 'giri'} in ${days.length} ${days.length === 1 ? 'giorno' : 'giorni'}, `
+    + `${tot[1]} risposte, ${pct(tot[0], tot[1])}% esatte. `
+    + (days.length > 1 ? `Dal ${fmtDay(first.d)} al ${fmtDay(last.d)}: da ${pct(first.ok, first.n)}% a ${pct(last.ok, last.n)}%.`
+                       : 'Il grafico si allunga con i giorni in cui rifai il quiz.');
+  drawChart(days);
+
+  // Per area: primo giorno in cui è uscita, ultimo giorno, differenza.
+  const areas = $('history-areas');
+  areas.innerHTML = '<tr><th>Area</th><th class="num">Prima volta</th><th class="num">Ultima volta</th><th class="num">Differenza</th></tr>';
+  const names = [...new Set(QUESTIONS.map(q => q.area))];
+  names.forEach(a => {
+    const seen = days.filter(d => d.aree[a]);
+    const tr = document.createElement('tr');
+    const td = (txt, cls) => { const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c); };
+    td(a);
+    if (!seen.length) { td('-', 'num'); td('-', 'num'); td('mai provata', 'num delta-eq'); }
+    else {
+      const f = seen[0], l = seen[seen.length - 1];
+      const pf = pct(...f.aree[a]), pl = pct(...l.aree[a]);
+      td(`${pf}% (${fmtDay(f.d)})`, 'num');
+      td(seen.length > 1 ? `${pl}% (${fmtDay(l.d)})` : '-', 'num');
+      if (seen.length < 2) td('un solo giorno', 'num delta-eq');
+      else { const dlt = pl - pf; td((dlt > 0 ? '+' : '') + dlt + ' punti', 'num ' + (dlt > 0 ? 'delta-up' : dlt < 0 ? 'delta-down' : 'delta-eq')); }
+    }
+    areas.appendChild(tr);
+  });
+
+  const rounds = $('history-rounds');
+  rounds.innerHTML = '<tr><th>Data</th><th>Tipo</th><th>Aree</th><th class="num">Risultato</th></tr>';
+  [...h].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    [[`${fmtDay(r.d)} ${r.t}`], [r.tipo === 'errori' ? 'ripasso errori' : 'giro'],
+     [Object.keys(r.aree).length === names.length ? 'tutte' : Object.keys(r.aree).join(', ')],
+     [`${r.ok}/${r.n} (${pct(r.ok, r.n)}%)`, 'num']].forEach(([txt, cls]) => {
+      const c = document.createElement('td'); c.textContent = txt; if (cls) c.className = cls; tr.appendChild(c);
+    });
+    rounds.appendChild(tr);
+  });
+}
+
+// Grafico a linea: percentuale di risposte esatte per giorno, scala fissa 0-100.
+function drawChart(days) {
+  const box = $('history-chart');
+  const W = 640, H = 200, L = 34, R = 12, T = 14, B = 26;
+  const x = i => days.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (days.length - 1);
+  const y = v => T + (100 - v) * (H - T - B) / 100;
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); parent.appendChild(e); return e; };
+  box.innerHTML = '';
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Percentuale di risposte esatte per giorno' }, box);
+  [0, 50, 100].forEach(v => {
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'axis' }, svg).textContent = v + '%';
+  });
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => {
+    if (i % step === 0 || i === days.length - 1)
+      el('text', { x: x(i), y: H - 6, 'text-anchor': days.length > 1 && i === 0 ? 'start' : days.length > 1 && i === days.length - 1 ? 'end' : 'middle', class: 'axis' }, svg).textContent = fmtDay(d.d).slice(0, 5);
+  });
+  if (days.length > 1)
+    el('path', { d: days.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(pct(d.ok, d.n))}`).join(' '), class: 'line' }, svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+  days.forEach((d, i) => {
+    const cx = x(i), cy = y(pct(d.ok, d.n));
+    const hit = el('circle', { cx, cy, r: 14, class: 'hit' }, svg);
+    const dot = el('circle', { cx, cy, r: 4.5, class: 'dot' }, svg);
+    const on = () => {
+      dot.classList.add('active');
+      tip.textContent = `${fmtDay(d.d)}: ${pct(d.ok, d.n)}% esatte (${d.ok}/${d.n}, ${d.giri} ${d.giri === 1 ? 'giro' : 'giri'})`;
+      const r = svg.getBoundingClientRect();
+      tip.style.left = (cx / W * r.width) + 'px'; tip.style.top = (cy / H * r.height) + 'px'; tip.style.display = 'block';
+    };
+    const off = () => { dot.classList.remove('active'); tip.style.display = 'none'; };
+    hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+    hit.addEventListener('click', on);
+  });
+}
+
+$('btn-export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ quiz: STORE, storico: loadHistory(), errori: loadStore() }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `storico_${STORE}_${today()}.json`; a.click();
+});
+$('btn-import').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const data = JSON.parse(t);
+    if (data.quiz !== STORE || !Array.isArray(data.storico)) { alert('Questo file è lo storico di un altro quiz.'); return; }
+    // Unisce senza doppioni: un giro è identificato da data, ora e risultato.
+    const key = r => `${r.d} ${r.t} ${r.ok}/${r.n}`;
+    const h = loadHistory(); const have = new Set(h.map(key));
+    const add = data.storico.filter(r => !have.has(key(r)));
+    saveHistory([...h, ...add].sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t)));
+    alert(`Aggiunti ${add.length} giri allo storico.`);
+    renderHome();
+  }).catch(() => alert('File non leggibile.'));
+  e.target.value = '';
+});
+
+function renderHome() {
+  const s = loadStore();
+  const nErr = Object.keys(s.wrong).length;
+  $('err-count').textContent = nErr;
+  $('btn-errors').disabled = nErr === 0;
+  $('stats-line').textContent = s.seen
+    ? `Finora: ${s.seen} risposte date, ${Math.round(100 * s.right / s.seen)}% esatte. Una domanda esce dagli errori quando la indovini.`
+    : '';
+  renderChips();
+  renderHistory();
+  show('start-screen');
+}
+
+function show(id) {
+  ['start-screen', 'quiz-screen', 'end-screen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  if (id !== 'start-screen') $('history-card').classList.add('hidden');
+  window.scrollTo(0, 0);
+}
+
+function startWith(list, tipo = 'giro') {
+  roundType = tipo;
+  questions = list.map(buildQuestion);
+  current = 0; score = 0; log = [];
+  show('quiz-screen');
+  renderQuestion();
+}
+
+$('btn-start').addEventListener('click', () => {
+  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
+  const n = parseInt($('howmany').value, 10);
+  if (n > 0) pool = pool.slice(0, n);
+  startWith(pool);
+});
+$('btn-errors').addEventListener('click', () => {
+  const ids = Object.keys(loadStore().wrong).map(Number);
+  startWith(shuffle(QUESTIONS.filter(q => ids.includes(q.id))), 'errori');
+});
+$('all-on').addEventListener('click', () => { TAGS.forEach(t => selected.add(t)); renderChips(); });
+$('all-off').addEventListener('click', () => { selected.clear(); renderChips(); });
+
+// ── Domanda ─────────────────────────────────────────────────────────────────
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
+  $('score-display').textContent = `Punteggio: ${score}`;
+  $('progress-fill').style.width = `${(current / total) * 100}%`;
+  $('q-tag').textContent = q.tag;
+  $('q-num').textContent = `Domanda ${current + 1}`;
+  $('q-text').textContent = q.q;
+
+  const box = $('options-container');
+  box.innerHTML = '';
+  q.shown.forEach((text, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    const l = document.createElement('span');
+    l.className = 'letter';
+    l.textContent = LETTERS[i];
+    const t = document.createElement('span');
+    t.textContent = text;
+    b.append(l, t);
+    b.addEventListener('click', () => selectAnswer(i));
+    box.appendChild(b);
+  });
+  $('feedback-box').style.display = 'none';
+  $('btn-next').style.display = 'none';
+  answered = false;
+}
+
+function selectAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const ok = idx === q.correct;
+  const opts = document.querySelectorAll('.option');
+  opts.forEach(o => o.classList.add('disabled'));
+  opts[idx].classList.add(ok ? 'correct' : 'wrong');
+  if (!ok) opts[q.correct].classList.add('correct');
+
+  const s = loadStore();
+  s.seen++;
+  if (ok) { score++; s.right++; delete s.wrong[q.id]; } else { s.wrong[q.id] = 1; }
+  saveStore(s);
+  log.push({ q, chosen: idx, ok });
+
+  const fb = $('feedback-box');
+  fb.className = ok ? 'correct-fb' : 'wrong-fb';
+  fb.innerHTML = '';
+  const head = document.createElement('strong');
+  head.textContent = ok ? 'Risposta esatta' : `Risposta errata. Quella giusta è la ${LETTERS[q.correct]}: ${q.shown[q.correct]}`;
+  fb.append(head, document.createTextNode(q.exp));
+  fb.style.display = 'block';
+  $('score-display').textContent = `Punteggio: ${score}`;
+
+  const btn = $('btn-next');
+  btn.textContent = current === questions.length - 1 ? 'Vedi il risultato' : 'Domanda successiva';
+  btn.style.display = 'block';
+}
+
+function next() {
+  current++;
+  current >= questions.length ? showEnd() : renderQuestion();
+}
+$('btn-next').addEventListener('click', next);
+$('btn-quit').addEventListener('click', () => { if (log.length) showEnd(); else renderHome(); });
+
+document.addEventListener('keydown', e => {
+  if ($('quiz-screen').classList.contains('hidden')) return;
+  const k = e.key.toUpperCase();
+  const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+  if (!answered && k in map) { e.preventDefault(); selectAnswer(map[k]); }
+  else if (answered && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+// Salva il giro nello storico e lo confronta con l'ultimo giro dello stesso tipo.
+// Regola: entra nello storico solo un giro finito, con una risposta a ogni domanda scelta.
+function recordRound() {
+  if (log.length < questions.length) {
+    $('final-compare').textContent = `Giro interrotto dopo ${log.length} domande su ${questions.length}: non è salvato nello storico. Entrano nello storico solo i giri finiti.`;
+    return;
+  }
+  const aree = {};
+  log.forEach(r => { const x = aree[r.q.area] || (aree[r.q.area] = [0, 0]); x[1]++; if (r.ok) x[0]++; });
+  const h = loadHistory();
+  const prev = [...h].reverse().find(r => r.tipo === roundType);
+  const d = new Date();
+  h.push({ d: today(), t: `${pad(d.getHours())}:${pad(d.getMinutes())}`, tipo: roundType, ok: score, n: log.length, aree });
+  saveHistory(h);
+  const now = pct(score, log.length);
+  $('final-compare').textContent = prev
+    ? `Giro precedente (${fmtDay(prev.d)}): ${pct(prev.ok, prev.n)}%. Questo giro: ${now}% (${now >= pct(prev.ok, prev.n) ? '+' : ''}${now - pct(prev.ok, prev.n)} punti). Salvato nello storico.`
+    : 'Primo giro salvato nello storico: lo trovi nella schermata iniziale.';
+}
+
+// ── Risultato ───────────────────────────────────────────────────────────────
+function showEnd() {
+  const done = log.length;
+  const pct = done ? Math.round((score / done) * 100) : 0;
+  $('final-score').textContent = `${score} / ${done}  (${pct}%)`;
+  let c;
+  if (pct >= 85) c = 'Ottimo. Conosci bene autori e concetti.';
+  else if (pct >= 65) c = 'Buon risultato. Ripassa gli argomenti in rosso qui sotto.';
+  else if (pct >= 45) c = 'Metà dei contenuti è acquisita. Rileggi le spiegazioni delle risposte sbagliate.';
+  else c = 'Molti argomenti da consolidare. Rifai le sbagliate, poi riprova per argomento.';
+  $('final-comment').textContent = c;
+  recordRound();
+
+  const byTag = {};
+  log.forEach(r => { const a = r.q.area; (byTag[a] = byTag[a] || { ok: 0, n: 0 }); byTag[a].n++; if (r.ok) byTag[a].ok++; });
+  const table = $('topics-table');
+  table.innerHTML = '';
+  Object.entries(byTag).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).forEach(([tag, v]) => {
+    const tr = document.createElement('tr');
+    const p = Math.round(100 * v.ok / v.n);
+    const td1 = document.createElement('td'); td1.textContent = tag;
+    const td2 = document.createElement('td');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = p + '%'; if (p < 60) fill.className = 'low';
+    bar.appendChild(fill); td2.appendChild(bar);
+    const td3 = document.createElement('td'); td3.className = 'num'; td3.textContent = `${v.ok}/${v.n}`;
+    tr.append(td1, td2, td3);
+    table.appendChild(tr);
+  });
+
+  const wrong = log.filter(r => !r.ok);
+  $('btn-redo-wrong').disabled = wrong.length === 0;
+  const rev = $('review');
+  rev.innerHTML = '';
+  if (wrong.length) {
+    const h = document.createElement('h2'); h.textContent = 'Le risposte sbagliate';
+    rev.appendChild(h);
+    wrong.forEach(r => {
+      const d = document.createElement('div'); d.className = 'review-item';
+      const a = document.createElement('div'); a.className = 'rq'; a.textContent = r.q.q;
+      const y = document.createElement('div'); y.className = 'ry'; y.textContent = 'Hai risposto: ' + r.q.shown[r.chosen];
+      const b = document.createElement('div'); b.className = 'ra'; b.textContent = 'Giusta: ' + r.q.shown[r.q.correct];
+      d.append(a, y, b);
+      rev.appendChild(d);
+    });
+  }
+  $('progress-fill').style.width = '100%';
+  show('end-screen');
+}
+
+$('btn-redo-wrong').addEventListener('click', () => {
+  startWith(shuffle(log.filter(r => !r.ok).map(r => QUESTIONS[r.q.id])), 'errori');
+});
+$('btn-home').addEventListener('click', renderHome);
+
+renderHome();
+</script>
+<a href="./" style="position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:99;background:#2b5a8a;color:#fff;font:600 15px -apple-system,system-ui,sans-serif;text-decoration:none;padding:11px 16px;border-radius:22px;box-shadow:0 2px 8px rgba(0,0,0,.25)">‹ Tutti i quiz</a>
+</body>
+</html>
