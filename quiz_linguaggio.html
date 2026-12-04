@@ -125,7 +125,10 @@
       <select id="howmany">
         <option value="10">10</option>
         <option value="20" selected>20</option>
+        <option value="30">30</option>
         <option value="40">40</option>
+        <option value="60">60</option>
+        <option value="100">100</option>
         <option value="0">tutte</option>
       </select>
     </div>
@@ -1407,7 +1410,7 @@ const AREA_DI = {
  "Gordon": "Disturbi e adolescenti",
  "Adolescenti e rete": "Disturbi e adolescenti"
 };
-QUESTIONS.forEach((q, i) => { q.id = i; q.area = AREA_DI[q.tag] || q.tag; });
+QUESTIONS.forEach((q, i) => { q.id = i; q.area = q.area || AREA_DI[q.tag] || q.tag; });
 const LETTERS = ['A', 'B', 'C', 'D'];
 const STORE = 'quiz_linguaggio_v1';
 const $ = id => document.getElementById(id);
@@ -1452,6 +1455,24 @@ function shuffle(arr) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+// Scelta bilanciata: con un numero limitato le domande si prendono a turno da ogni area scelta,
+// e dentro ogni area a turno da ogni tag. Così nessun argomento prende il giro.
+function roundRobin(groups) {
+  const lists = shuffle(groups).map(g => [...g]), out = [];
+  while (lists.some(l => l.length)) lists.forEach(l => { if (l.length) out.push(l.shift()); });
+  return out;
+}
+function groupBy(list, key) {
+  const m = new Map();
+  list.forEach(q => { const k = key(q); m.has(k) ? m.get(k).push(q) : m.set(k, [q]); });
+  return [...m.values()];
+}
+function balancedPick(pool, n) {
+  if (!(n > 0) || n >= pool.length) return shuffle(pool);
+  const areas = groupBy(pool, q => q.area).map(a => roundRobin(groupBy(a, q => q.tag).map(shuffle)));
+  return shuffle(roundRobin(areas).slice(0, n));
 }
 
 function buildQuestion(q) {
@@ -1627,10 +1648,8 @@ function startWith(list, tipo = 'giro') {
 }
 
 $('btn-start').addEventListener('click', () => {
-  let pool = shuffle(QUESTIONS.filter(q => selected.has(q.area)));
   const n = parseInt($('howmany').value, 10);
-  if (n > 0) pool = pool.slice(0, n);
-  startWith(pool);
+  startWith(balancedPick(QUESTIONS.filter(q => selected.has(q.area)), n));
 });
 $('btn-errors').addEventListener('click', () => {
   const ids = Object.keys(loadStore().wrong).map(Number);
@@ -1646,7 +1665,7 @@ function renderQuestion() {
   $('q-counter').textContent = `Domanda ${current + 1} di ${total}`;
   $('score-display').textContent = `Punteggio: ${score}`;
   $('progress-fill').style.width = `${(current / total) * 100}%`;
-  $('q-tag').textContent = q.tag;
+  $('q-tag').textContent = q.etichetta || q.tag;
   $('q-num').textContent = `Domanda ${current + 1}`;
   $('q-text').textContent = q.q;
 
