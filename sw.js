@@ -1,5 +1,5 @@
 // Generato da genera_sito_quiz.py: non modificare a mano.
-const CACHE = 'quiz-5c7e372341e1';
+const CACHE = 'quiz-720843dedbb4';
 const FILE = ["./", "index.html", "manifest.webmanifest", "icona-180.png", "icona-512.png", "quiz_adolescenza.html", "quiz_bruner.html", "quiz_comportamentismo.html", "quiz_generale.html", "quiz_intelligenza.html", "quiz_linguaggio.html", "quiz_metacognizione.html", "quiz_metodologie.html", "quiz_personalita.html", "quiz_piaget.html", "quiz_psicologia_integrazione.html", "quiz_stili_ambienti.html", "quiz_storia_pedagogia.html", "quiz_sviluppo.html", "quiz_vygotskij.html"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting()));
